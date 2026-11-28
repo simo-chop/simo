@@ -53,13 +53,14 @@
             e.preventDefault();
             const u = document.getElementById('username').value.trim();
             const p = document.getElementById('password').value.trim();
-            fetch(SB_URL + '/rest/v1/rpc/check_admin_login', {
+            fetch(SB_URL + '/rest/v1/rpc/admin_login', {
                 method: 'POST',
                 headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ p_user: u, p_pass: p })
-            }).then(r => r.json()).then(ok => {
-                if (ok === true) {
+            }).then(r => r.json()).then(tok => {
+                if (typeof tok === 'string' && tok.length > 20) {
                     localStorage.setItem('SIMO_LOGGED_IN', 'true');
+                    localStorage.setItem('SIMO_TOKEN', tok);
                     window.location.href = 'index.html';
                 } else {
                     document.getElementById('errorMsg').classList.remove('hidden');
