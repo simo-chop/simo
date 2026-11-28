@@ -15,6 +15,7 @@
         .glass-header { background: rgba(7, 9, 14, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
         .transition-smooth { transition: all 0.25s ease-in-out; }
     </style>
+    <script src="manet-img.js"></script>
 </head>
 <body class="min-h-screen pb-32 text-slate-100">
 
@@ -305,7 +306,7 @@
                 return `
                 <div class="glass-card p-4 rounded-2xl flex items-center justify-between gap-4 transition-smooth hover:border-indigo-500/40">
                     <div class="flex items-center gap-3.5">
-                        <img src="${finalImg}" onerror="this.src='black.jpg'" class="w-16 h-16 rounded-2xl object-cover border border-slate-700 shadow-md flex-shrink-0" alt="">
+                        <img src="${resolveImgSrc(finalImg)}" onerror="this.src='black.jpg'" class="w-16 h-16 rounded-2xl object-cover border border-slate-700 shadow-md flex-shrink-0" alt="">
                         <div>
                             <h4 class="font-black text-white text-xs sm:text-sm">${prodName(item)}</h4>
                             <p class="text-[10px] text-slate-400 mt-0.5">${finalImg}</p>
