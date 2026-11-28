@@ -7,7 +7,7 @@
     <title>Simo Chop - Seller Dashboard</title>
     <script>
         if (localStorage.getItem('SIMO_LOGGED_IN') !== 'true' || !localStorage.getItem('SIMO_TOKEN')) {
-            window.location.href = 'login.html';
+            window.location.href = '/login';
         }
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -56,12 +56,12 @@
                 <button onclick="openStorePage()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-xs transition-smooth flex items-center gap-1.5">
                     <i class="fa-solid fa-store"></i> <span>عرض المتجر</span>
                 </button>
-                <button onclick="openCourierPage('livreur.html')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold px-3 py-2 rounded-xl shadow-xs transition-smooth flex items-center gap-1.5">
+                <button onclick="openCourierPage('livreur')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold px-3 py-2 rounded-xl shadow-xs transition-smooth flex items-center gap-1.5">
                     <i class="fa-solid fa-motorcycle"></i> <span>صفحة اللفرور</span>
                 </button>
             </div>
             <div class="flex items-center gap-2">
-                <button onclick="copyCourierLink('livreur.html')" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold px-2.5 py-2 rounded-xl border border-slate-700 shadow-xs transition-smooth">
+                <button onclick="copyCourierLink('livreur')" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold px-2.5 py-2 rounded-xl border border-slate-700 shadow-xs transition-smooth">
                     <i class="fa-solid fa-link"></i> نسخ رابط اللفرور
                 </button>
             </div>
@@ -430,7 +430,7 @@
         function logoutAdmin() {
             localStorage.removeItem('SIMO_LOGGED_IN');
             localStorage.removeItem('SIMO_TOKEN');
-            window.location.href = 'login.html';
+            window.location.href = '/login';
         }
 
         function changeLanguage(lang) {
@@ -455,7 +455,7 @@
         function forceRelogin() {
             localStorage.removeItem('SIMO_LOGGED_IN');
             localStorage.removeItem('SIMO_TOKEN');
-            window.location.href = 'login.html';
+            window.location.href = '/login';
         }
         async function getStateRow() {
             const { data, error } = await sb.rpc('admin_get', { p_token: localStorage.getItem('SIMO_TOKEN') || '' });
@@ -743,7 +743,7 @@
         function getStoreUrl() {
             const loc = window.location;
             const baseUrl = loc.protocol + "//" + loc.host + loc.pathname.substring(0, loc.pathname.lastIndexOf('/') + 1);
-            return `${baseUrl}store.html`;
+            return `${baseUrl}store`;
         }
 
         function openStorePage() { window.open(getStoreUrl(), '_blank'); }
