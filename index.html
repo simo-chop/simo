@@ -6,7 +6,7 @@
     <link rel="icon" type="image/png" href="logo.png">
     <title>Simo Chop - Seller Dashboard</title>
     <script>
-        if (localStorage.getItem('SIMO_LOGGED_IN') !== 'true') {
+        if (localStorage.getItem('SIMO_LOGGED_IN') !== 'true' || !localStorage.getItem('SIMO_TOKEN')) {
             window.location.href = 'login.html';
         }
     </script>
@@ -84,6 +84,14 @@
 
     <main class="max-w-6xl mx-auto px-4 mt-6">
         <section id="seller-tab-delivery" class="space-y-6">
+            <!-- قسم طلبات الزبائن الواردة من المتجر -->
+            <div class="glass-panel p-6 rounded-3xl border border-amber-500/30">
+                <h2 class="text-sm font-extrabold text-amber-400 mb-4 flex items-center gap-2.5">
+                    <span class="bg-amber-500/20 text-amber-400 p-2 rounded-xl text-xs"><i class="fa-solid fa-store"></i></span> <span>طلبات الزبائن الواردة من المتجر (بانتظار التأكيد وإسناد اللفرور)</span>
+                </h2>
+                <div id="customerOrdersList" class="space-y-3.5"></div>
+            </div>
+
             <div id="pendingCustomerOrdersAlert" class="hidden bg-amber-500/10 border border-amber-500/30 p-4 rounded-3xl flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
                     <span class="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg font-black animate-pulse">
@@ -127,16 +135,9 @@
                 </div>
             </div>
 
-            <!-- قسم طلبات الزبائن الواردة من المتجر -->
-            <div class="glass-panel p-6 rounded-3xl border border-amber-500/30">
-                <h2 class="text-sm font-extrabold text-amber-400 mb-4 flex items-center gap-2.5">
-                    <span class="bg-amber-500/20 text-amber-400 p-2 rounded-xl text-xs"><i class="fa-solid fa-store"></i></span> <span>طلبات الزبائن الواردة من المتجر (بانتظار التأكيد وإسناد اللفرور)</span>
-                </h2>
-                <div id="customerOrdersList" class="space-y-3.5"></div>
-            </div>
-
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-1">
+                    <div id="order-stock-error" class="hidden mb-4 text-rose-400 bg-rose-500/10 border border-rose-500/40 text-base font-extrabold px-3.5 py-2.5 rounded-xl"></div>
                     <div class="glass-panel p-6 rounded-3xl sticky top-24">
                         <h2 class="text-sm font-extrabold text-white mb-4 flex items-center gap-2.5">
                             <span class="bg-indigo-500/20 text-indigo-400 p-2 rounded-xl text-xs"><i class="fa-solid fa-plus"></i></span> <span>إضافة طلب جديد وإسناده للفرور</span>
@@ -173,7 +174,6 @@
                                 <textarea id="clientAddress" required rows="2" placeholder="الحي، الشارع، رقم المنزل..."
                                     class="w-full px-4 py-3 rounded-xl border border-slate-700 text-xs bg-slate-900 text-white focus:outline-none"></textarea>
                             </div>
-                            <div id="order-stock-error" class="hidden text-rose-400 bg-rose-500/10 border border-rose-500/40 text-base font-extrabold px-3.5 py-2.5 rounded-xl"></div>
                             <button type="submit"
                                 class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3.5 rounded-xl shadow-md transition-smooth active:scale-95 text-xs flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-paper-plane"></i> <span>إرسال للفرور المحدد</span>
@@ -429,6 +429,7 @@
 
         function logoutAdmin() {
             localStorage.removeItem('SIMO_LOGGED_IN');
+            localStorage.removeItem('SIMO_TOKEN');
             window.location.href = 'login.html';
         }
 
@@ -449,6 +450,26 @@
 
         const { createClient } = supabase;
         const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // كل القراءة والكتابة تمر عبر دوال محمية في السيرفر (الجلسة تتحقق منها قاعدة البيانات)
+        function forceRelogin() {
+            localStorage.removeItem('SIMO_LOGGED_IN');
+            localStorage.removeItem('SIMO_TOKEN');
+            window.location.href = 'login.html';
+        }
+        async function getStateRow() {
+            const { data, error } = await sb.rpc('admin_get', { p_token: localStorage.getItem('SIMO_TOKEN') || '' });
+            if (error) {
+                if (/unauthorized/i.test(error.message || '')) { forceRelogin(); }
+                return { data: null };
+            }
+            return { data: { payload: data } };
+        }
+        async function saveStateRow(partial) {
+            const { error } = await sb.rpc('admin_save', { p_token: localStorage.getItem('SIMO_TOKEN') || '', p_payload: partial });
+            if (error && /unauthorized/i.test(error.message || '')) { forceRelogin(); }
+            if (error) throw error;
+        }
 
         const DEFAULT_CATEGORIES = [
             { id: 'parasols', nameAr: 'المظلات', nameFr: 'Parasols' },
@@ -600,7 +621,7 @@
 
         async function loadDataFromSupabase() {
             try {
-                const { data } = await sb.from('app_state').select('payload').eq('id', 'simo_store_data').single();
+                const { data } = await getStateRow();
                 if (data && data.payload) {
                     orders = data.payload.orders || [];
                     colors = data.payload.colors || DEFAULT_COLORS;
@@ -643,7 +664,7 @@
         async function pollOrderUpdates() {
             if (!initialLoadComplete) return;
             try {
-                const { data } = await sb.from('app_state').select('payload').eq('id', 'simo_store_data').single();
+                const { data } = await getStateRow();
                 if (!data || !data.payload) return;
 
                 const incomingOrders = data.payload.orders || [];
@@ -691,11 +712,9 @@
         setInterval(pollOrderUpdates, 3000);
 
         async function saveAllToSupabase() {
-            // Keep fields this page does not manage (e.g. tgAdmins) by merging into the latest saved payload
-            let base = {};
-            try { const { data } = await sb.from('app_state').select('payload').eq('id', 'simo_store_data').single(); if (data && data.payload) base = data.payload; } catch (e) {}
-            const payload = Object.assign({}, base, { orders, colors, categories, courierDebt, counters, livreurStock, homeStock, livreurStockMeta, homeStockMeta });
-            await sb.from('app_state').upsert({ id: 'simo_store_data', payload });
+            // الحقول الأخرى (مثل tgAdmins) يحافظ عليها السيرفر ولا تمر من هنا
+            const payload = { orders, colors, categories, courierDebt, counters, livreurStock, homeStock, livreurStockMeta, homeStockMeta };
+            await saveStateRow(payload);
         }
 
         loadDataFromSupabase();
@@ -1339,13 +1358,7 @@
 
         async function saveStockTrackers() {
             try {
-                const { data } = await sb.from('app_state').select('payload').eq('id', 'simo_store_data').single();
-                let currentPayload = data && data.payload ? data.payload : {};
-                currentPayload.livreurStock = livreurStock;
-                currentPayload.homeStock = homeStock;
-                currentPayload.livreurStockMeta = livreurStockMeta;
-                currentPayload.homeStockMeta = homeStockMeta;
-                await sb.from('app_state').upsert({ id: 'simo_store_data', payload: currentPayload });
+                await saveStateRow({ livreurStock, homeStock, livreurStockMeta, homeStockMeta });
             } catch (e) {}
         }
 
