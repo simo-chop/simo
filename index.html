@@ -14,14 +14,12 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Cairo', sans-serif; background-color: #0b0f19; color: #f1f5f9; min-height: 100vh; }
         .glass-panel { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); }
         .glass-header { background: rgba(11, 15, 25, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
         .transition-smooth { transition: all 0.25s ease-in-out; }
-        .brand-title { font-family: 'Cinzel', serif; font-weight: 800; letter-spacing: 0.14em; background: linear-gradient(120deg, #9a7b24 0%, #d4af37 30%, #f7e8b0 50%, #d4af37 70%, #9a7b24 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 6px rgba(212, 175, 55, 0.35)); direction: ltr; white-space: nowrap; user-select: none; }
-        .brand-title .brand-star { background: none; -webkit-text-fill-color: #d4af37; color: #d4af37; font-size: 0.62em; margin: 0 0.35em; vertical-align: 0.14em; text-shadow: 0 0 8px rgba(212, 175, 55, 0.55); }
+        .brand-title { font-family: 'Cairo', sans-serif; font-weight: 800; letter-spacing: 0.12em; color: #e2e8f0; direction: ltr; white-space: nowrap; user-select: none; }
         @keyframes slideDown {
             from { transform: translateY(-120%); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
@@ -44,7 +42,7 @@
                 </div>
             </div>
             <div class="flex-1 flex justify-center items-center min-w-0 px-1">
-                <div class="brand-title text-[11px] sm:text-sm md:text-base"><span class="brand-star">✦</span>SIMO&nbsp;CHOP<span class="brand-star">✦</span></div>
+                <div class="brand-title text-[11px] sm:text-sm md:text-base">SIMO&nbsp;CHOP</div>
             </div>
             <div class="flex items-center gap-2.5">
                 <button onclick="logoutAdmin()" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-rose-900/50 transition-smooth" title="تسجيل الخروج">
@@ -135,9 +133,8 @@
                     <p class="text-lg font-black text-indigo-300 mt-1"><span id="statRevenue">0</span> <span class="text-xs currencyUnit">د.م</span></p>
                 </div>
                 <div class="glass-panel p-4 rounded-2xl border-r-4 border-r-teal-500 bg-teal-950/20">
-                    <p class="text-[11px] text-teal-300 font-bold">المجموع الصافي</p>
-                    <p class="text-xl font-black text-teal-400 mt-1"><span id="statNetRevenue">0</span> <span class="text-xs currencyUnit">د.م</span></p>
-                    <p class="text-[10px] text-teal-500 font-semibold mt-0.5">التوصيل: -<span id="statDeliveryFees">0</span> <span class="currencyUnit">د.م</span></p>
+                    <p class="text-[11px] text-teal-300 font-bold">لي مزال عند اللفرور</p>
+                    <p class="text-2xl font-black text-teal-400 mt-1" id="statLivreurStock">0</p>
                 </div>
             </div>
 
@@ -1263,8 +1260,8 @@
             const dailyRevenue = deliveredOrders.filter(o => (o.deliveredAt ? new Date(o.deliveredAt).toDateString() : '') === new Date().toDateString()).reduce((sum, o) => sum + Number(o.price), 0);
             const dailyDeliveryFees = deliveredOrders.filter(o => (o.deliveredAt ? new Date(o.deliveredAt).toDateString() : '') === new Date().toDateString()).reduce((sum, o) => sum + feeOf(o), 0);
 
-            if(document.getElementById('statNetRevenue')) document.getElementById('statNetRevenue').textContent = (dailyRevenue - dailyDeliveryFees).toLocaleString();
-            if(document.getElementById('statDeliveryFees')) document.getElementById('statDeliveryFees').textContent = dailyDeliveryFees.toLocaleString();
+            const livreurStockTotalCount = Object.values(livreurStock || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+            if(document.getElementById('statLivreurStock')) document.getElementById('statLivreurStock').textContent = livreurStockTotalCount;
         }
 
         function formatDeliveryTime(ts) {
@@ -1345,6 +1342,7 @@
             }).join('');
             const totalEl = document.getElementById(kind + '-stock-total');
             if (totalEl) totalEl.textContent = total;
+            if (kind === 'livreur') { const se = document.getElementById('statLivreurStock'); if (se) se.textContent = total; }
         }
 
         function adjustStockTracker(kind, id, delta) {
@@ -1555,12 +1553,5 @@
             renderOrderItems();
         }
     </script>
-
-    <!-- زر واتساب عائم للطلب -->
-    <a href="https://wa.me/212777145080" target="_blank" rel="noopener" aria-label="اشتر الآن عبر الواتساب"
-       class="fixed bottom-4 sm:bottom-6 left-4 z-40 flex items-center gap-2 bg-gradient-to-l from-[#25D366] to-[#1eb85a] text-white font-extrabold text-xs sm:text-sm px-4 py-3 rounded-full shadow-lg shadow-emerald-900/40 border border-amber-300/50 transition-smooth hover:scale-105 active:scale-95">
-        <i class="fa-brands fa-whatsapp text-xl sm:text-2xl"></i>
-        <span>اشتر الآن عبر الواتساب</span>
-    </a>
 </body>
 </html>
