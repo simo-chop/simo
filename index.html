@@ -162,6 +162,11 @@
                                     <option value="لفرور 1 (livreur)">🛵 لفرور 1</option>
                                     <option value="لفرور 2 (liv)">🛵 لفرور 2</option>
                                 </select>
+                                <div class="grid grid-cols-3 gap-2 mt-2.5">
+                                    <button type="button" onclick="openLivreurModal('edit')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-smooth"><i class="fa-solid fa-user-pen text-sky-400"></i><span>تعديل اللفرور</span></button>
+                                    <button type="button" onclick="openLivreurModal('pwd')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-smooth"><i class="fa-solid fa-key text-amber-400"></i><span>تعديل كلمة السر</span></button>
+                                    <button type="button" onclick="openLivreurModal('add')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-smooth"><i class="fa-solid fa-user-plus text-emerald-400"></i><span>إضافة لفرور</span></button>
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-300 mb-1.5">الثمن الإجمالي</label>
@@ -287,6 +292,35 @@
             <div class="flex gap-2.5 pt-2">
                 <button onclick="saveEditedOrder()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white py-3 rounded-xl font-bold text-xs shadow-md transition-smooth">حفظ</button>
                 <button onclick="closeEditOrderModal()" class="px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl font-bold text-xs transition-smooth">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إدارة اللفرور: إضافة / تعديل / كلمة السر -->
+    <div id="livreur-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 text-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 id="livreur-modal-title" class="text-sm font-extrabold text-white"></h3>
+                <button onclick="closeLivreurModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+            </div>
+            <div class="space-y-3.5 text-xs">
+                <div id="lm-select-wrap">
+                    <label class="block font-bold text-slate-300 mb-1.5">اختر اللفرور:</label>
+                    <select id="lm-select" class="w-full h-11 px-3.5 border border-slate-700 rounded-xl font-bold bg-slate-800 text-amber-400"></select>
+                </div>
+                <div id="lm-name-wrap">
+                    <label class="block font-bold text-slate-300 mb-1.5">الاسم:</label>
+                    <input id="lm-name" type="text" maxlength="40" autocomplete="off" class="w-full h-11 px-3.5 border border-slate-700 rounded-xl font-bold bg-slate-800 text-white">
+                </div>
+                <div id="lm-code-wrap">
+                    <label id="lm-code-label" class="block font-bold text-slate-300 mb-1.5">كلمة السر (كود الدخول):</label>
+                    <input id="lm-code" type="text" maxlength="40" autocomplete="off" dir="ltr" class="w-full h-11 px-3.5 border border-slate-700 rounded-xl font-bold bg-slate-800 text-white text-right">
+                </div>
+                <div id="lm-error" class="hidden text-rose-400 font-bold"></div>
+            </div>
+            <div class="flex gap-2.5 pt-2">
+                <button id="lm-submit" onclick="submitLivreurModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-xs shadow-md transition-smooth">حفظ</button>
+                <button onclick="closeLivreurModal()" class="px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl font-bold text-xs transition-smooth">إلغاء</button>
             </div>
         </div>
     </div>
@@ -623,6 +657,86 @@
             return clean;
         }
 
+        // ---------- إدارة اللفرورات ----------
+        let livreurs = null;
+        const DEFAULT_LIVREURS = [
+            { slot: 1, name: 'لفرور 1', label: 'لفرور 1', value: 'لفرور 1 (livreur)' },
+            { slot: 2, name: 'لفرور 2', label: 'لفرور 2', value: 'لفرور 2 (liv)' }
+        ];
+        function getLivreurs() { return (Array.isArray(livreurs) && livreurs.length) ? livreurs : DEFAULT_LIVREURS; }
+        function slotOfCourierValue(v) {
+            const l = getLivreurs().find(x => x.value === v);
+            if (l) return l.slot;
+            return /2|\(liv\)/.test(v || '') ? 2 : 1;
+        }
+        function renderLivreurSelects() {
+            const list = getLivreurs();
+            ['assignCourier', 'modalCourierSelect'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const cur = el.value;
+                let html = id === 'modalCourierSelect' ? '<option value="">-- اختر اللفرور --</option>' : '';
+                html += list.map(l => '<option value="' + String(l.value).replace(/"/g, '&quot;') + '">' + (id === 'assignCourier' ? '🛵 ' : '') + (l.label || l.name) + '</option>').join('');
+                el.innerHTML = html;
+                if (cur && list.some(l => l.value === cur)) el.value = cur;
+            });
+        }
+        let livreurModalMode = 'add';
+        function openLivreurModal(mode) {
+            livreurModalMode = mode;
+            const titles = { add: '➕ إضافة لفرور جديد', edit: '✏️ تعديل اللفرور', pwd: '🔑 تعديل كلمة السر' };
+            document.getElementById('livreur-modal-title').innerText = titles[mode];
+            const sel = document.getElementById('lm-select');
+            sel.innerHTML = getLivreurs().map(l => '<option value="' + l.slot + '">' + (l.label || l.name) + '</option>').join('');
+            const pre = document.getElementById('assignCourier') ? slotOfCourierValue(document.getElementById('assignCourier').value) : 1;
+            sel.value = String(pre);
+            document.getElementById('lm-select-wrap').classList.toggle('hidden', mode === 'add');
+            document.getElementById('lm-name-wrap').classList.toggle('hidden', mode === 'pwd');
+            document.getElementById('lm-code-wrap').classList.toggle('hidden', mode === 'edit');
+            document.getElementById('lm-code-label').innerText = mode === 'add' ? 'كلمة السر (كود الدخول):' : 'كلمة السر الجديدة:';
+            const cur = getLivreurs().find(l => String(l.slot) === sel.value);
+            document.getElementById('lm-name').value = mode === 'edit' && cur ? cur.name : '';
+            document.getElementById('lm-code').value = '';
+            document.getElementById('lm-error').classList.add('hidden');
+            document.getElementById('livreur-modal').classList.remove('hidden');
+            sel.onchange = () => {
+                const c = getLivreurs().find(l => String(l.slot) === sel.value);
+                if (livreurModalMode === 'edit') document.getElementById('lm-name').value = c ? c.name : '';
+            };
+        }
+        function closeLivreurModal() { document.getElementById('livreur-modal').classList.add('hidden'); }
+        function livreurModalError(msg) { const e = document.getElementById('lm-error'); e.innerText = msg; e.classList.remove('hidden'); }
+        async function submitLivreurModal() {
+            const token = localStorage.getItem('SIMO_TOKEN') || '';
+            const name = document.getElementById('lm-name').value.trim();
+            const code = document.getElementById('lm-code').value.trim();
+            const slot = parseInt(document.getElementById('lm-select').value, 10);
+            let res;
+            if (livreurModalMode === 'add') {
+                if (!name) { livreurModalError('المرجو كتابة اسم اللفرور'); return; }
+                if (code.length < 4) { livreurModalError('كلمة السر خاصها تكون 4 حروف/أرقام على الأقل'); return; }
+                res = await sb.rpc('admin_livreur_add', { p_token: token, p_name: name, p_code: code });
+            } else if (livreurModalMode === 'edit') {
+                if (!name) { livreurModalError('المرجو كتابة الاسم'); return; }
+                res = await sb.rpc('admin_livreur_update', { p_token: token, p_slot: slot, p_name: name, p_code: '' });
+            } else {
+                if (code.length < 4) { livreurModalError('كلمة السر خاصها تكون 4 حروف/أرقام على الأقل'); return; }
+                res = await sb.rpc('admin_livreur_update', { p_token: token, p_slot: slot, p_name: '', p_code: code });
+            }
+            if (res.error) {
+                const m = res.error.message || '';
+                if (/unauthorized/i.test(m)) { forceRelogin(); return; }
+                if (/code_taken/i.test(m)) { livreurModalError('هاد الكلمة السرية مستعملة، اختار وحدة أخرى'); return; }
+                if (/too_many/i.test(m)) { livreurModalError('وصلتي لأقصى عدد ديال اللفرورات'); return; }
+                livreurModalError('وقع مشكل، عاود حاول');
+                return;
+            }
+            livreurs = res.data;
+            renderLivreurSelects();
+            closeLivreurModal();
+            alert(livreurModalMode === 'add' ? 'تمت إضافة اللفرور' : (livreurModalMode === 'edit' ? 'تم تعديل اللفرور' : 'تم تغيير كلمة السر'));
+        }
+
         async function loadDataFromSupabase() {
             try {
                 const { data } = await getStateRow();
@@ -636,6 +750,8 @@
                     homeStock = data.payload.homeStock || {};
                     livreurStockMeta = data.payload.livreurStockMeta || {};
                     homeStockMeta = data.payload.homeStockMeta || {};
+                    livreurs = data.payload.livreurs || null;
+                    renderLivreurSelects();
                 }
             } catch (e) {}
 
@@ -698,6 +814,7 @@
                     orders = incomingOrders;
                     courierDebt = data.payload.courierDebt || 0;
                     if (data.payload.counters) counters = data.payload.counters;
+                    livreurs = data.payload.livreurs || null; renderLivreurSelects();
                     if (data.payload.livreurStock && !stockDirty.livreur) livreurStock = data.payload.livreurStock;
                     if (data.payload.homeStock && !stockDirty.home) homeStock = data.payload.homeStock;
                     if (data.payload.colors) {
@@ -869,12 +986,13 @@
         async function submitAssignedOrder() {
             const orderId = document.getElementById('modalOrderId').value;
             const chosenCourier = document.getElementById('modalCourierSelect').value;
-            if (!chosenCourier) { alert('المرجو اختيار اللفرور 1 أو اللفرور 2'); return; }
+            if (!chosenCourier) { alert('المرجو اختيار اللفرور'); return; }
 
             const order = orders.find(o => o.id === orderId);
             if (order) {
                 order.status = 'pending';
                 order.courierAssigned = chosenCourier;
+                order.courierSlot = slotOfCourierValue(chosenCourier);
                 await saveAllToSupabase();
                 closeAssignModal();
                 renderCustomerOrders();
@@ -1054,6 +1172,7 @@
                 price: parseFloat(document.getElementById('orderPrice').value) || 0,
                 status: 'pending',
                 courierAssigned: assignedCourier,
+                courierSlot: slotOfCourierValue(assignedCourier),
                 refusalReason: '',
                 scheduledDate: '',
                 scheduledTime: '',
