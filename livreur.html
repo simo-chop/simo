@@ -36,7 +36,7 @@
             var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kcnF3cGN3Y2RmZnRqeGF0a3l4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzNjA2MzAsImV4cCI6MjEwNzkzNjYzMH0.Fvjz335UThZ0OfnwpdKCoO2Zg_WQA8jinFJnGV4CrB0";
             var slot = localStorage.getItem('COURIER_SLOT');
             var name = localStorage.getItem('COURIER_NAME');
-            if ((slot === '1' || slot === '2') && name) return;
+            if ((slot === '1' || slot === '2') && name && localStorage.getItem('COURIER_TOKEN')) return;
             document.getElementById('gateOverlay').style.display = 'flex';
             document.getElementById('gateForm').addEventListener('submit', function (e) {
                 e.preventDefault();
@@ -44,14 +44,15 @@
                 var c = document.getElementById('gateCode').value.trim();
                 var err = document.getElementById('gateErr');
                 if (!n || !c) { err.style.display = 'block'; return; }
-                fetch(SB_URL + '/rest/v1/rpc/check_livreur_code', {
+                fetch(SB_URL + '/rest/v1/rpc/livreur_login', {
                     method: 'POST',
                     headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
                     body: JSON.stringify({ p_code: c })
                 }).then(function (r) { return r.json(); }).then(function (s) {
-                    if (s === 1 || s === 2) {
+                    if (s && s.token && (s.slot === 1 || s.slot === 2)) {
                         localStorage.setItem('COURIER_NAME', n);
-                        localStorage.setItem('COURIER_SLOT', String(s));
+                        localStorage.setItem('COURIER_SLOT', String(s.slot));
+                        localStorage.setItem('COURIER_TOKEN', s.token);
                         location.reload();
                     } else {
                         err.style.display = 'block';
@@ -191,7 +192,7 @@
         // تحديد ما إذا كانت الصفحة هي liv.html (لفرور 2) أو livreur.html (لفرور 1)
         const courierSlot = localStorage.getItem('COURIER_SLOT');
         const courierTypedName = localStorage.getItem('COURIER_NAME');
-        if ((courierSlot !== '1' && courierSlot !== '2') || !courierTypedName) {
+        if ((courierSlot !== '1' && courierSlot !== '2') || !courierTypedName || !localStorage.getItem('COURIER_TOKEN')) {
             throw new Error('locked'); // البوابة ظاهرة، نوقفو الصفحة حتى يدخل الكود
         }
         const isLiv2 = courierSlot === '2';
@@ -203,6 +204,7 @@
         function logoutCourier() {
             localStorage.removeItem('COURIER_SLOT');
             localStorage.removeItem('COURIER_NAME');
+            localStorage.removeItem('COURIER_TOKEN');
             localStorage.removeItem('COURIER_LOGGED_IN');
             window.location.reload();
         }
@@ -237,39 +239,35 @@
         let colors = [];
         let livreurStock = {};
 
+        function courierToken() { return localStorage.getItem('COURIER_TOKEN') || ''; }
+
         async function loadCourierData() {
             try {
-                const { data } = await sb.from('app_state').select('payload').eq('id', 'simo_store_data').single();
-                if (data && data.payload) {
-                    orders = data.payload.orders || [];
-                    colors = data.payload.colors || [];
-                    livreurStock = data.payload.livreurStock || {};
+                const { data, error } = await sb.rpc('livreur_get', { p_token: courierToken() });
+                if (error) {
+                    if (/unauthorized/i.test(error.message || '')) { logoutCourier(); }
+                    return;
+                }
+                if (data) {
+                    orders = data.orders || [];
+                    colors = data.colors || [];
+                    livreurStock = data.livreurStock || {};
                 }
             } catch (e) {}
             renderCourierOrders();
         }
 
-        async function saveCourierData() {
-            try {
-                const { data } = await sb.from('app_state').select('payload').eq('id', 'simo_store_data').single();
-                let currentPayload = data && data.payload ? data.payload : {};
-                currentPayload.orders = orders;
-                if (colors.length > 0) currentPayload.colors = colors;
-                if (Object.keys(livreurStock).length > 0) currentPayload.livreurStock = livreurStock;
-                await sb.from('app_state').upsert({ id: 'simo_store_data', payload: currentPayload });
-            } catch (e) {}
+        async function courierAction(orderId, action, name, reason, sDate, sTime) {
+            const { error } = await sb.rpc('livreur_set_status', {
+                p_token: courierToken(), p_order_id: orderId, p_action: action,
+                p_name: name || '', p_reason: reason || '', p_date: sDate || '', p_time: sTime || ''
+            });
+            if (error && /unauthorized/i.test(error.message || '')) { logoutCourier(); return; }
+            if (error) { alert('تعذر الحفظ، المرجو المحاولة مرة أخرى.'); }
+            await loadCourierData();
         }
 
-        sb.channel('public:app_state_courier_realtime')
-          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'app_state', filter: 'id=eq.simo_store_data' }, payload => {
-              if (payload.new && payload.new.payload) {
-                  orders = payload.new.payload.orders || [];
-                  colors = payload.new.payload.colors || [];
-                  if (payload.new.payload.livreurStock) livreurStock = payload.new.payload.livreurStock;
-                  renderCourierOrders();
-              }
-          })
-          .subscribe();
+        setInterval(loadCourierData, 5000);
 
         function formatWhatsAppPhone(phone) {
             if (!phone) return '';
@@ -382,27 +380,7 @@
         async function markDelivered(orderId) {
             const order = orders.find(o => o.id === orderId);
             if (!order) return;
-
-            order.status = 'delivered';
-            order.deliveredAt = Date.now();
-            order.courierName = courierTypedName || defaultCourierName;
-
-            // خصم الكمية من المخزون عند التسليم (مرة واحدة فقط لكل طلب)
-            if (!order.livreurStockDeducted && order.items && Array.isArray(order.items)) {
-                order.items.forEach(item => {
-                    const prod = colors.find(c => c.id === item.productId);
-                    if (prod) prod.stock = Math.max(0, (prod.stock || 0) - (item.qty || 1));
-                    if (item.productId) {
-                        const curLv = Number(livreurStock[item.productId]) || 0;
-                        livreurStock[item.productId] = Math.max(0, curLv - (item.qty || 1));
-                    }
-                });
-                order.livreurStockDeducted = true;
-            }
-
-
-            renderCourierOrders();
-            await saveCourierData();
+            await courierAction(orderId, 'delivered', courierTypedName || defaultCourierName, '', '', '');
         }
 
         function openRefuseModal(orderId) {
@@ -420,15 +398,8 @@
             const reason = document.getElementById('refuseReasonInput').value.trim();
             const order = orders.find(o => o.id === orderId);
             if (order) {
-                order.status = 'refused';
-                order.refusalReason = reason;
-                order.deliveredAt = Date.now();
-                order.courierName = defaultCourierName;
-
-
                 closeRefuseModal();
-                renderCourierOrders();
-                await saveCourierData();
+                await courierAction(orderId, 'refused', defaultCourierName, reason, '', '');
             }
         }
 
@@ -449,15 +420,8 @@
             const sTime = document.getElementById('scheduleTimeInput').value;
             const order = orders.find(o => o.id === orderId);
             if (order) {
-                order.status = 'scheduled';
-                order.scheduledDate = sDate;
-                order.scheduledTime = sTime;
-                order.courierName = defaultCourierName;
-
-
                 closeScheduleModal();
-                renderCourierOrders();
-                await saveCourierData();
+                await courierAction(orderId, 'scheduled', defaultCourierName, '', sDate, sTime);
             }
         }
 
