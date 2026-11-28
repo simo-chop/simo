@@ -1895,17 +1895,12 @@
             const list = document.getElementById('stock-settings-list');
             if (!list) return;
             list.innerHTML = colors.map(item => {
-                const cur = (((stockSettingsDraft[item.id] || {}).color) || stockTrackerHex(item)).toLowerCase();
-                const palette = STOCK_PALETTE.map(c => '<div onclick="setStockDraftColor(\'' + item.id + '\', \'' + c.hex + '\')" title="' + c.name + '" style="background-color:' + c.hex + ';" class="w-7 h-7 rounded-full cursor-pointer border-2 ' + (cur === c.hex ? 'border-amber-400' : 'border-slate-700') + '"></div>').join('');
+                // colors removed from edit modal (images are used instead)
                 return `
                 <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-2.5">
                     <input type="text" value="${esc(item.name)}" onchange="setStockDraftName('${item.id}', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-700 text-xs font-bold bg-slate-900 text-white focus:outline-none" placeholder="اسم المنتج">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-extrabold text-white">${esc(item.name)}</span>
-                        <label class="flex items-center gap-1.5 text-[10px] font-bold text-slate-400">لون آخر <input type="color" value="${cur}" onchange="setStockDraftColor('${item.id}', this.value)" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border border-slate-700"></label>
-                    </div>
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex flex-wrap items-center gap-2">${palette}</div>
                         <button onclick="askDeleteStockProduct('${item.id}')" title="حذف المنتج" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-smooth"><i class="fa-solid fa-trash text-xs"></i></button>
                     </div>
                 </div>`;
