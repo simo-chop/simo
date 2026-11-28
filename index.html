@@ -479,6 +479,29 @@
 
         function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
         function telHref(p){return 'tel:'+String(p==null?'':p).replace(/[^0-9+]/g,'');}
+        function normalizeMaPhone(p){let s=String(p==null?'':p).replace(/[\s\-()]/g,'');if(s.indexOf('+212')===0)s='0'+s.slice(4);else if(s.indexOf('00212')===0)s='0'+s.slice(5);else if(s.indexOf('212')===0)s='0'+s.slice(3);return s;}
+        function isValidMaPhone(p){return /^0(6|7)\d{8}$/.test(normalizeMaPhone(p));}
+        function showPhoneError(inputId){
+            const inp = document.getElementById(inputId);
+            if (!inp) return;
+            let err = document.getElementById(inputId + 'Error');
+            if (!err) {
+                err = document.createElement('p');
+                err.id = inputId + 'Error';
+                err.className = 'text-rose-400 text-xs font-bold mt-1 hidden';
+                err.textContent = 'الرقم غلط';
+                inp.insertAdjacentElement('afterend', err);
+            }
+            err.classList.remove('hidden');
+            inp.classList.add('border-rose-500');
+            inp.addEventListener('input', function h(){ hidePhoneError(inputId); inp.removeEventListener('input', h); });
+        }
+        function hidePhoneError(inputId){
+            const err = document.getElementById(inputId + 'Error');
+            if (err) err.classList.add('hidden');
+            const inp = document.getElementById(inputId);
+            if (inp) inp.classList.remove('border-rose-500');
+        }
 
         async function logoutAdmin() {
             const tok = localStorage.getItem('SIMO_TOKEN') || '';
@@ -492,6 +515,7 @@
         let currentSellerLang = localStorage.getItem('SIMO_LANG') || 'ar';
         const I18N_PAIRS = [
             ["➕ منتج جديد", "➕ Nouveau produit", "➕ New product"],
+            ["الرقم غلط", "Numéro incorrect", "Wrong number"],
             ["الصورة: تلقائي", "Image : auto", "Image: auto"],
             ["طلبات الزبائن الواردة من المتجر (بانتظار التأكيد وإسناد اللفرور)", "Commandes clients de la boutique (en attente de confirmation et d'assignation au livreur)", "Customer orders from the store (pending confirmation and courier assignment)"],
             ["كينقص أوتوماتيكيا ملي كيتسلم أي طلب. تقدر تعدل يدويا بـ (+) و (-) ولا بالضغط على الرقم، ومن بعد اضغط حفظ.", "Diminue automatiquement à chaque livraison. Modifiez avec (+) et (-) ou en tapant le chiffre, puis Enregistrer.", "Decreases automatically on each delivery. Edit with (+) and (-) or by tapping the number, then Save."],
@@ -1267,8 +1291,11 @@
         async function saveEditedOrder() {
             const o = orders.find(x => x.id === document.getElementById('editOrderId').value);
             if (!o) return;
+            const editPhoneEl = document.getElementById('editOrderPhone');
+            if (!isValidMaPhone(editPhoneEl.value)) { showPhoneError('editOrderPhone'); return; }
+            hidePhoneError('editOrderPhone');
             o.clientName = document.getElementById('editOrderName').value.trim();
-            o.phone = document.getElementById('editOrderPhone').value.trim();
+            o.phone = normalizeMaPhone(editPhoneEl.value);
             o.productName = document.getElementById('editOrderProduct').value.trim();
             o.address = document.getElementById('editOrderAddress').value.trim();
             o.price = parseFloat(document.getElementById('editOrderPrice').value) || 0;
@@ -1459,6 +1486,10 @@
         document.getElementById('orderForm').addEventListener('submit', (e) => {
             e.preventDefault();
             if (!renderOrderStockError()) return;
+            const clientPhoneEl = document.getElementById('clientPhone');
+            if (!isValidMaPhone(clientPhoneEl.value)) { showPhoneError('clientPhone'); return; }
+            hidePhoneError('clientPhone');
+            clientPhoneEl.value = normalizeMaPhone(clientPhoneEl.value);
             let productSummaryParts = [];
             currentOrderItems.forEach(item => {
                 const product = colors.find(c => c.id === item.productId);
@@ -2018,4 +2049,4 @@
         }
     </script>
 </body>
-                </html>
+    </html>
