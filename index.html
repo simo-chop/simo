@@ -663,6 +663,13 @@
             { slot: 1, name: 'لفرور 1', label: 'لفرور 1', value: 'لفرور 1 (livreur)' },
             { slot: 2, name: 'لفرور 2', label: 'لفرور 2', value: 'لفرور 2 (liv)' }
         ];
+        function livreurDisplay(l) {
+            const raw = String((l && (l.label || l.name)) || '').trim();
+            const parts = raw.split(/\s+-\s+/).map(x => x.trim()).filter(Boolean);
+            const out = [];
+            parts.forEach(p => { if (!out.includes(p)) out.push(p); });
+            return out.join(' - ') || raw;
+        }
         function getLivreurs() { return (Array.isArray(livreurs) && livreurs.length) ? livreurs : DEFAULT_LIVREURS; }
         function slotOfCourierValue(v) {
             const l = getLivreurs().find(x => x.value === v);
@@ -676,7 +683,7 @@
                 if (!el) return;
                 const cur = el.value;
                 let html = id === 'modalCourierSelect' ? '<option value="">-- اختر اللفرور --</option>' : '';
-                html += list.map(l => '<option value="' + String(l.value).replace(/"/g, '&quot;') + '">' + (id === 'assignCourier' ? '🛵 ' : '') + (l.label || l.name) + '</option>').join('');
+                html += list.map(l => '<option value="' + String(l.value).replace(/"/g, '&quot;') + '">' + (id === 'assignCourier' ? '🛵 ' : '') + livreurDisplay(l) + '</option>').join('');
                 el.innerHTML = html;
                 if (cur && list.some(l => l.value === cur)) el.value = cur;
             });
@@ -687,7 +694,7 @@
             const titles = { add: '➕ إضافة لفرور جديد', edit: '✏️ تعديل اللفرور', pwd: '🔑 تعديل كلمة السر' };
             document.getElementById('livreur-modal-title').innerText = titles[mode];
             const sel = document.getElementById('lm-select');
-            sel.innerHTML = getLivreurs().map(l => '<option value="' + l.slot + '">' + (l.label || l.name) + '</option>').join('');
+            sel.innerHTML = getLivreurs().map(l => '<option value="' + l.slot + '">' + livreurDisplay(l) + '</option>').join('');
             const pre = document.getElementById('assignCourier') ? slotOfCourierValue(document.getElementById('assignCourier').value) : 1;
             sel.value = String(pre);
             document.getElementById('lm-select-wrap').classList.toggle('hidden', mode === 'add');
