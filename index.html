@@ -471,7 +471,223 @@
             window.location.href = '/login';
         }
 
-        function changeLanguage(lang) {
+        // ---------- ترجمة الواجهة: العربية (الأصل) / FR / EN ----------
+        let currentSellerLang = localStorage.getItem('SIMO_LANG') || 'ar';
+        const I18N_PAIRS = [
+            ["طلبات الزبائن الواردة من المتجر (بانتظار التأكيد وإسناد اللفرور)", "Commandes clients de la boutique (en attente de confirmation et d'assignation au livreur)", "Customer orders from the store (pending confirmation and courier assignment)"],
+            ["كينقص أوتوماتيكيا ملي كيتسلم أي طلب. تقدر تعدل يدويا بـ (+) و (-) ولا بالضغط على الرقم، ومن بعد اضغط حفظ.", "Diminue automatiquement à chaque livraison. Modifiez avec (+) et (-) ou en tapant le chiffre, puis Enregistrer.", "Decreases automatically on each delivery. Edit with (+) and (-) or by tapping the number, then Save."],
+            ["سطوك الدار: تعديل يدوي بـ (+) و (-) ولا بالضغط على الرقم، ومن بعد اضغط حفظ.", "Stock maison : modification manuelle avec (+) et (-) ou en tapant le chiffre, puis Enregistrer.", "Home stock: manual edit with (+) and (-) or by tapping the number, then Save."],
+            ["هل أنت متأكد من تصفير حساب المال المتبقي عند اللفرور؟", "Remettre à zéro le compte de l'argent restant chez le livreur ?", "Reset the courier's remaining money balance?"],
+            ["المرجو إدخال معرف (ID) واسم الفئة بالعربية", "Veuillez entrer un ID et le nom de la catégorie en arabe", "Please enter an ID and the category name in Arabic"],
+            ["يجب أن تبقى فئة واحدة على الأقل في المتجر", "Au moins une catégorie doit rester dans la boutique", "At least one category must remain in the store"],
+            ["لديك طلبات جديدة من الزبائن بانتظار التأكيد!", "Vous avez de nouvelles commandes en attente de confirmation !", "You have new orders waiting for confirmation!"],
+            ["قم بمراجعتها وتأكيدها لتنتقل للفرور.", "Vérifiez-les et confirmez-les pour les envoyer au livreur.", "Review and confirm them to send them to the courier."],
+            ["لا توجد طلبات جديدة من الزبائن حالياً", "Aucune nouvelle commande client pour le moment", "No new customer orders right now"],
+            ["لا توجد طلبات في هذا القسم حالياً", "Aucune commande dans cette section pour le moment", "No orders in this section right now"],
+            ["إضافة طلب جديد وإسناده للفرور", "Ajouter une commande et l'assigner au livreur", "Add a new order and assign to courier"],
+            ["كلمة السر خاصها تكون 4 حروف/أرقام على الأقل", "Le mot de passe doit contenir au moins 4 caractères", "Password must be at least 4 characters"],
+            ["هاد الكلمة السرية مستعملة، اختار وحدة أخرى", "Ce mot de passe est déjà utilisé, choisissez-en un autre", "This password is already used, choose another"],
+            ["وصلتي لأقصى عدد ديال اللفرورات", "Nombre maximum de livreurs atteint", "Maximum number of couriers reached"],
+            ["تحملات الصورة، دابا صيفطها من الواتساب.", "Image téléchargée, envoyez-la maintenant via WhatsApp.", "Image downloaded, now send it via WhatsApp."],
+            ["وقع مشكل فصنع الصورة، عاود حاول.", "Erreur lors de la création de l'image, réessayez.", "Error creating the image, try again."],
+            ["هل أنت متأكد من تصفير جميع الأرقام إلى 0؟", "Remettre tous les compteurs à 0 ?", "Reset all numbers to 0?"],
+            ["مانيطة بلوتوث احترافية لاسلكية", "Manette Bluetooth pro sans fil", "Pro wireless Bluetooth controller"],
+            ["مانيطة ألعاب للهاتف والكمبيوتر", "Manette de jeu pour téléphone et PC", "Game controller for phone & PC"],
+            ["إرسال صورة السطوك للواتساب", "Envoyer l'image du stock sur WhatsApp", "Send stock image to WhatsApp"],
+            ["هل تريد حذف هذا الطلب نهائياً؟", "Supprimer cette commande définitivement ?", "Delete this order permanently?"],
+            ["هل تريد حذف هذا المنتج نهائياً؟", "Supprimer ce produit définitivement ?", "Delete this product permanently?"],
+            ["لوحة تحكم البائع", "Tableau de bord vendeur", "Seller dashboard"],
+            ["نسخ رابط اللفرور", "Copier le lien livreur", "Copy courier link"],
+            ["تسجيل الخروج", "Déconnexion", "Log out"],
+            ["إدارة التوصيل", "Gestion livraison", "Delivery management"],
+            ["السطوك لي عندي في الدار", "Le stock à la maison", "Stock at home"],
+            ["إدارة وفئات المتجر", "Gestion et catégories de la boutique", "Store & category management"],
+            ["المنتجات والكميات *", "Produits et quantités *", "Products & quantities *"],
+            ["إضافة منتج آخر", "Ajouter un autre produit", "Add another product"],
+            ["اختر اللفرور المسؤول *", "Choisir le livreur responsable *", "Choose the responsible courier *"],
+            ["الثمن الإجمالي", "Prix total", "Total price"],
+            ["رقم الهاتف *", "Numéro de téléphone *", "Phone number *"],
+            ["الحي، الشارع، رقم المنزل...", "Quartier, rue, numéro de maison...", "District, street, house number..."],
+            ["إرسال للفرور المحدد", "Envoyer au livreur choisi", "Send to selected courier"],
+            ["تعديل كلمة السر", "Changer le mot de passe", "Change password"],
+            ["كلمة السر (كود الدخول):", "Mot de passe (code d'accès) :", "Password (access code):"],
+            ["كلمة السر الجديدة:", "Nouveau mot de passe :", "New password:"],
+            ["إضافة لفرور جديد", "Ajouter un nouveau livreur", "Add new courier"],
+            ["تعديل اللفرور", "Modifier le livreur", "Edit courier"],
+            ["إضافة لفرور", "Ajouter un livreur", "Add courier"],
+            ["متابعة الطلبات", "Suivi des commandes", "Order tracking"],
+            ["الطلبات لي عند اللفرور", "Les commandes chez le livreur", "Orders with the courier"],
+            ["لي مزال عند اللفرور", "Encore chez le livreur", "Still with courier"],
+            ["تعديل المربعات والألوان", "Modifier les cases et couleurs", "Edit boxes and colors"],
+            ["تصفير الأرقام", "Remettre les compteurs à zéro", "Reset numbers"],
+            ["تم (تطبيق التعديلات)", "Appliquer", "Apply"],
+            ["تعديل تفاصيل المنتج", "Modifier les détails du produit", "Edit product details"],
+            ["تعديل الطلب", "Modifier la commande", "Edit order"],
+            ["الطلب والعدد", "Commande et quantité", "Order & quantity"],
+            ["الثمن (د.م)", "Prix (MAD)", "Price (MAD)"],
+            ["اختر اللفرور المناسب:", "Choisir le livreur approprié :", "Choose the right courier:"],
+            ["-- اختر اللفرور --", "-- Choisir le livreur --", "-- Choose courier --"],
+            ["اختر اللفرور:", "Choisir le livreur :", "Choose courier:"],
+            ["إسناد الطلب للفرور", "Assigner la commande au livreur", "Assign order to courier"],
+            ["تأكيد وإرسال", "Confirmer et envoyer", "Confirm & send"],
+            ["إضافة فئة جديدة", "Ajouter une nouvelle catégorie", "Add new category"],
+            ["حفظ وإضافة الفئة", "Enregistrer et ajouter la catégorie", "Save & add category"],
+            ["الفئات الحالية الموجودة:", "Catégories existantes :", "Existing categories:"],
+            ["اسم المنتج *:", "Nom du produit * :", "Product name *:"],
+            ["اسم المنتج:", "Nom du produit :", "Product name:"],
+            ["اختر الفئة (Category) *:", "Choisir la catégorie * :", "Choose category *:"],
+            ["الفئة (Category):", "Catégorie :", "Category:"],
+            ["سعر الوحدة *:", "Prix unitaire * :", "Unit price *:"],
+            ["سعر الوحدة", "Prix unitaire", "Unit price"],
+            ["اسم ملف الصورة (مثل black.jpg):", "Nom du fichier image (ex : black.jpg) :", "Image file name (e.g. black.jpg):"],
+            ["حفظ التعديلات", "Enregistrer les modifications", "Save changes"],
+            ["الكمية الأولية *:", "Quantité initiale * :", "Initial quantity *:"],
+            ["مثال: منتج جديد", "Ex : nouveau produit", "E.g. new product"],
+            ["إضافة المنتج", "Ajouter le produit", "Add product"],
+            ["إضافة شحنة واردة", "Ajouter un arrivage", "Add incoming shipment"],
+            ["اختر المنتج:", "Choisir le produit :", "Choose product:"],
+            ["الكمية الواردة:", "Quantité reçue :", "Quantity received:"],
+            ["إضافة الكمية", "Ajouter la quantité", "Add quantity"],
+            ["قيد الانتظار", "En attente", "Pending"],
+            ["مجدولة", "Planifiées", "Scheduled"],
+            ["مجدول", "Planifié", "Scheduled"],
+            ["تم الإستلام", "Livrées", "Delivered"],
+            ["رفض الإستلام", "Refusées", "Refused"],
+            ["مال اللفرور", "Argent du livreur", "Courier money"],
+            ["تصفير", "RàZ", "Reset"],
+            ["واتساب الزبون", "WhatsApp client", "Customer WhatsApp"],
+            ["تأكيد وإسناد للفرور", "Confirmer et assigner", "Confirm & assign"],
+            ["عرض المتجر", "Voir la boutique", "View store"],
+            ["صفحة اللفرور", "Page livreur", "Courier page"],
+            ["عند اللفرور", "Chez le livreur", "With the courier"],
+            ["السطوك", "Stock", "Stock"],
+            ["تعديل", "Modifier", "Edit"],
+            ["حذف", "Supprimer", "Delete"],
+            ["حفظ", "Enregistrer", "Save"],
+            ["إلغاء", "Annuler", "Cancel"],
+            ["إغلاق", "Fermer", "Close"],
+            ["سبب الرفض:", "Raison du refus :", "Refusal reason:"],
+            ["موعد الجدولة:", "Date de planification :", "Scheduled for:"],
+            ["الساعة", "à", "at"],
+            ["المنتج:", "Produit :", "Product:"],
+            ["بواسطة:", "Par :", "By:"],
+            ["السبب:", "Raison :", "Reason:"],
+            ["غير محدد", "Non précisé", "Not specified"],
+            ["الزبون:", "Client :", "Customer:"],
+            ["تم تسليم طلب", "Commande livrée", "Order delivered"],
+            ["تم رفض طلب", "Commande refusée", "Order refused"],
+            ["طلب جديد من المتجر", "Nouvelle commande de la boutique", "New order from the store"],
+            ["العدد:", "Qté :", "Qty:"],
+            ["المتوفر:", "Dispo :", "Available:"],
+            ["منتجات متعددة", "Produits multiples", "Multiple products"],
+            ["سالا السطوك عند اللفور:", "Stock livreur épuisé :", "Courier stock out:"],
+            ["خاصك تعيط للفرور", "il faut appeler le livreur", "you must call the courier"],
+            ["الفئة:", "Catégorie :", "Category:"],
+            ["قطع", "pièces", "pcs"],
+            ["عام", "Général", "General"],
+            ["لون آخر", "Autre couleur", "Other color"],
+            ["تم نسخ الرابط بنجاح !", "Lien copié avec succès !", "Link copied successfully!"],
+            ["هذا المعرف (ID) موجود مسبقاً", "Cet ID existe déjà", "This ID already exists"],
+            ["تم إضافة الفئة بنجاح!", "Catégorie ajoutée avec succès !", "Category added successfully!"],
+            ["هل تريد حذف هذه الفئة؟", "Voulez-vous supprimer cette catégorie ?", "Delete this category?"],
+            ["المرجو اختيار اللفرور", "Veuillez choisir le livreur", "Please choose the courier"],
+            ["تم حفظ البيانات بنجاح!", "Données enregistrées avec succès !", "Data saved successfully!"],
+            ["المرجو إدخال اسم المنتج", "Veuillez entrer le nom du produit", "Please enter the product name"],
+            ["المرجو كتابة اسم اللفرور", "Veuillez écrire le nom du livreur", "Please enter the courier name"],
+            ["المرجو كتابة الاسم", "Veuillez écrire le nom", "Please enter the name"],
+            ["وقع مشكل، عاود حاول", "Une erreur est survenue, réessayez", "Something went wrong, try again"],
+            ["تمت إضافة اللفرور", "Livreur ajouté", "Courier added"],
+            ["تم تعديل اللفرور", "Livreur modifié", "Courier updated"],
+            ["تم تغيير كلمة السر", "Mot de passe changé", "Password changed"],
+            ["مظلة باللون البيج", "Parapluie beige", "Beige umbrella"],
+            ["مظلة باللون الأسود", "Parapluie noir", "Black umbrella"],
+            ["مظلة باللون الأزرق", "Parapluie bleu", "Blue umbrella"],
+            ["مظلة باللون الرمادي", "Parapluie gris", "Gray umbrella"],
+            ["مظلة باللون الأخضر", "Parapluie vert", "Green umbrella"],
+            ["مظلة باللون الوردي", "Parapluie rose", "Pink umbrella"],
+            ["المظلات", "Parasols", "Umbrellas"],
+            ["المانيطات", "Manettes", "Controllers"],
+            ["الاسم بالعربية", "Nom en arabe", "Name in Arabic"],
+            ["الاسم:", "Nom :", "Name:"],
+            ["الاسم", "Nom", "Name"],
+            ["الهاتف", "Téléphone", "Phone"],
+            ["العنوان *", "Adresse *", "Address *"],
+            ["العنوان", "Adresse", "Address"],
+            ["العدد", "Qté", "Qty"],
+            ["زبون", "Client", "Customer"],
+            ["لفرور 1", "Livreur 1", "Courier 1"],
+            ["لفرور 2", "Livreur 2", "Courier 2"],
+            ["اللفرور", "le livreur", "the courier"],
+            ["لفرور", "livreur", "courier"],
+            ["أسود", "Noir", "Black"],
+            ["أخضر", "Vert", "Green"],
+            ["رمادي", "Gris", "Gray"],
+            ["بيج", "Beige", "Beige"],
+            ["أبيض", "Blanc", "White"],
+            ["أزرق", "Bleu", "Blue"],
+            ["وردي", "Rose", "Pink"],
+            ["د.م", "MAD", "MAD"]
+        ];
+        const AR_RE = /[؀-ۿ]/;
+        const I18N_COMPILED = I18N_PAIRS.slice().sort((a, b) => b[0].length - a[0].length).map(p => {
+            const esc = p[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const pre = AR_RE.test(p[0].charAt(0)) ? '(?<![\\u0600-\\u06FF])' : '';
+            const post = AR_RE.test(p[0].charAt(p[0].length - 1)) ? '(?![\\u0600-\\u06FF])' : '';
+            return { re: new RegExp(pre + esc + post, 'g'), fr: p[1], en: p[2] };
+        });
+
+        function translateStr(s, lang) {
+            if (!s || lang === 'ar' || !AR_RE.test(s)) return s;
+            let out = s;
+            for (const e of I18N_COMPILED) {
+                const rep = lang === 'fr' ? e.fr : e.en;
+                out = out.replace(e.re, () => rep);
+                if (!AR_RE.test(out)) break;
+            }
+            return out;
+        }
+
+        function walkTextNodes(root, cb) {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                acceptNode: function(n) {
+                    const p = n.parentElement;
+                    if (!p) return NodeFilter.FILTER_REJECT;
+                    const t = p.tagName;
+                    if (t === 'SCRIPT' || t === 'STYLE') return NodeFilter.FILTER_REJECT;
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+            });
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            nodes.forEach(cb);
+        }
+
+        function processTextNode(node, lang) {
+            const cur = node.textContent;
+            if (cur === node.__shown) return;
+            if (!AR_RE.test(cur)) { node.__ar = null; node.__shown = cur; return; }
+            node.__ar = cur;
+            const target = lang === 'ar' ? cur : translateStr(cur, lang);
+            if (target !== cur) node.textContent = target;
+            node.__shown = target;
+        }
+
+        function processAttrEl(el, lang) {
+            ['placeholder', 'title'].forEach(attr => {
+                const cur = el.getAttribute(attr);
+                if (cur == null) return;
+                const arKey = '__ar_' + attr, shownKey = '__shown_' + attr;
+                if (cur === el[shownKey]) return;
+                if (AR_RE.test(cur)) el[arKey] = cur;
+                const base = el[arKey] || cur;
+                const target = lang === 'ar' ? base : translateStr(base, lang);
+                if (target !== cur) el.setAttribute(attr, target);
+                el[shownKey] = target;
+            });
+        }
+
+        function applyLang(lang) {
+            currentSellerLang = lang;
             ['ar', 'fr', 'en'].forEach(l => {
                 const btn = document.getElementById(`lang-${l}`);
                 if (btn) {
@@ -480,8 +696,61 @@
                         : "px-2.5 py-0.5 text-[10px] font-bold rounded-lg transition-smooth text-slate-300";
                 }
             });
-            document.getElementById('htmlRoot').dir = lang === 'ar' ? 'rtl' : 'ltr';
+            const root = document.getElementById('htmlRoot');
+            if (root) { root.dir = lang === 'ar' ? 'rtl' : 'ltr'; root.lang = lang; }
+            // أولاً رجع أي نص مترجم للأصل العربي
+            walkTextNodes(document.body, node => {
+                if (node.__ar != null && node.textContent !== node.__ar) {
+                    node.textContent = node.__ar;
+                    node.__shown = node.__ar;
+                }
+            });
+            document.querySelectorAll('[placeholder],[title]').forEach(el => {
+                ['placeholder', 'title'].forEach(attr => {
+                    const arKey = '__ar_' + attr, shownKey = '__shown_' + attr;
+                    if (el[arKey] != null && el.getAttribute(attr) !== el[arKey]) {
+                        el.setAttribute(attr, el[arKey]);
+                        el[shownKey] = el[arKey];
+                    }
+                });
+            });
+            if (lang !== 'ar') {
+                walkTextNodes(document.body, node => processTextNode(node, lang));
+                document.querySelectorAll('[placeholder],[title]').forEach(el => processAttrEl(el, lang));
+            }
         }
+
+        function changeLanguage(lang) {
+            localStorage.setItem('SIMO_LANG', lang);
+            applyLang(lang);
+        }
+
+        const sellerLangObserver = new MutationObserver(muts => {
+            if (currentSellerLang === 'ar') return;
+            muts.forEach(m => {
+                if (m.type === 'characterData') {
+                    processTextNode(m.target, currentSellerLang);
+                } else {
+                    m.addedNodes.forEach(n => {
+                        if (n.nodeType === 3) {
+                            processTextNode(n, currentSellerLang);
+                        } else if (n.nodeType === 1) {
+                            walkTextNodes(n, node => processTextNode(node, currentSellerLang));
+                            if (n.hasAttribute && (n.hasAttribute('placeholder') || n.hasAttribute('title'))) processAttrEl(n, currentSellerLang);
+                            if (n.querySelectorAll) n.querySelectorAll('[placeholder],[title]').forEach(el => processAttrEl(el, currentSellerLang));
+                        }
+                    });
+                }
+            });
+        });
+        sellerLangObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+        const __origAlert = window.alert.bind(window);
+        const __origConfirm = window.confirm.bind(window);
+        window.alert = function(m) { return __origAlert(translateStr(String(m), currentSellerLang)); };
+        window.confirm = function(m) { return __origConfirm(translateStr(String(m), currentSellerLang)); };
+
+        applyLang(currentSellerLang);
 
         const SUPABASE_URL = "https://odrqwpcwcdfftjxatkyx.supabase.co";
         const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kcnF3cGN3Y2RmZnRqeGF0a3l4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzNjA2MzAsImV4cCI6MjEwNzkzNjYzMH0.Fvjz335UThZ0OfnwpdKCoO2Zg_WQA8jinFJnGV4CrB0";
@@ -1681,4 +1950,4 @@
         }
     </script>
 </body>
-</html>
+    </html>
