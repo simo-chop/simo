@@ -420,7 +420,10 @@
             newOrder.clientName = newOrder.clientName.replace(/[<>]/g, '');
             newOrder.address = newOrder.address.replace(/[<>]/g, '');
             newOrder.phone = newOrder.phone.replace(/[\s\-()]/g, '');
-            if (!/^(\+212|0)(6|7)\d{8}$/.test(newOrder.phone)) {
+            if (newOrder.phone.indexOf('+212') === 0) newOrder.phone = '0' + newOrder.phone.slice(4);
+            else if (newOrder.phone.indexOf('00212') === 0) newOrder.phone = '0' + newOrder.phone.slice(5);
+            else if (newOrder.phone.indexOf('212') === 0) newOrder.phone = '0' + newOrder.phone.slice(3);
+            if (!/^0(6|7)\d{8}$/.test(newOrder.phone)) {
                 alert(t('errPhone'));
                 return;
             }
