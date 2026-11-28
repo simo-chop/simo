@@ -27,6 +27,7 @@
         }
         .toast-enter { animation: slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     </style>
+    <script src="manet-img.js"></script>
 </head>
 <body class="min-h-screen pb-24 text-slate-100">
 
@@ -1560,8 +1561,10 @@
             const rows = colors.map(item => ({
                 name: item.name,
                 qty: Number(stockSrc[item.id]) || 0,
-                hex: ((metaSrc[item.id] || {}).color) || stockTrackerHex(item)
+                hex: ((metaSrc[item.id] || {}).color) || stockTrackerHex(item),
+                src: resolveImgSrc(sanitizeImgPath(item.img, item.name))
             }));
+            await Promise.all(rows.map(r => new Promise(res => { const im = new Image(); im.onload = () => { r.im = im; res(); }; im.onerror = () => res(); im.src = r.src; })));
             const total = rows.reduce((a, r) => a + r.qty, 0);
             const W = 1080, headH = 330, rowH = 118, footH = 190;
             const H = headH + Math.max(rows.length, 1) * rowH + footH;
@@ -1587,10 +1590,13 @@
             rows.forEach(r => {
                 ctx.fillStyle = '#1e293b'; lsiRoundRect(ctx, 50, y, W - 100, rowH - 18, 28); ctx.fill();
                 // مربع اللون
-                ctx.fillStyle = r.hex; lsiRoundRect(ctx, W - 50 - 84, y + 11, 74, 74, 18); ctx.fill();
-                ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.stroke();
+                ctx.save(); lsiRoundRect(ctx, W - 50 - 94, y + 8, 84, 84, 18); ctx.clip();
+                ctx.fillStyle = r.hex; ctx.fillRect(W - 50 - 94, y + 8, 84, 84);
+                if (r.im && r.im.naturalWidth) { const k = Math.max(84 / r.im.naturalWidth, 84 / r.im.naturalHeight); const dw = r.im.naturalWidth * k, dh = r.im.naturalHeight * k; ctx.drawImage(r.im, W - 50 - 94 + (84 - dw) / 2, y + 8 + (84 - dh) / 2, dw, dh); }
+                ctx.restore();
+                ctx.strokeStyle = 'rgba(255,255,255,0.35)'; lsiRoundRect(ctx, W - 50 - 94, y + 8, 84, 84, 18); ctx.lineWidth = 3; ctx.stroke();
                 ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = '800 40px Cairo, sans-serif';
-                ctx.fillText(r.name, W - 50 - 110, y + 66);
+                ctx.fillText(r.name, W - 50 - 116, y + 66);
                 // العدد
                 ctx.fillStyle = r.qty > 0 ? '#10b981' : '#450a0a'; lsiRoundRect(ctx, 80, y + 14, 150, 68, 20); ctx.fill();
                 ctx.textAlign = 'center'; ctx.fillStyle = r.qty > 0 ? '#ffffff' : '#ef4444'; ctx.font = '900 46px Cairo, sans-serif';
@@ -1805,9 +1811,8 @@
                 const hex = ((stockMetaFor(kind)[item.id] || {}).color) || stockTrackerHex(item);
                 const isLight = (hex === '#ffffff' || hex === '#f5efe6');
                 const textColor = isLight ? '#111827' : '#ffffff';
-                const isCtrl = item.category === 'controllers' || /منيط|مانيط|manet|manit|controller/i.test(item.name || '');
-                const imgSrc = sanitizeImgPath(item.img, item.name);
-                const imgTag = isCtrl ? '' : `<img src="${esc(imgSrc)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'">`;
+                const imgSrc = resolveImgSrc(sanitizeImgPath(item.img, item.name));
+                const imgTag = `<img src="${esc(imgSrc)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'">`;
                 return `
                 <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-2xl flex flex-col items-center gap-2 shadow-md">
                     <div class="text-[11px] font-extrabold text-white text-center leading-snug">${esc(item.name)}</div>
