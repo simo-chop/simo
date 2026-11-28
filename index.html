@@ -712,7 +712,7 @@
             walkTextNodes(document.body, node => {
                 if (node.__ar != null && node.textContent !== node.__ar) {
                     node.textContent = node.__ar;
-                    node.__shown = node.__ar;
+                    node.__shown = null;
                 }
             });
             document.querySelectorAll('[placeholder],[title]').forEach(el => {
@@ -720,7 +720,7 @@
                     const arKey = '__ar_' + attr, shownKey = '__shown_' + attr;
                     if (el[arKey] != null && el.getAttribute(attr) !== el[arKey]) {
                         el.setAttribute(attr, el[arKey]);
-                        el[shownKey] = el[arKey];
+                        el[shownKey] = null;
                     }
                 });
             });
@@ -1960,4 +1960,4 @@
         }
     </script>
 </body>
-             </html>
+                        </html>
