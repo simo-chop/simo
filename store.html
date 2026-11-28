@@ -158,7 +158,7 @@
 
         async function loadStoreData() {
             try {
-                const { data } = await sb.from('app_state').select('payload').eq('id', 'simo_store_data').single();
+                const { data: pub } = await sb.rpc('store_public'); const data = pub ? { payload: pub } : null;
                 if (data && data.payload) {
                     orders = data.payload.orders || [];
                     colors = data.payload.colors || DEFAULT_COLORS;
@@ -181,28 +181,6 @@
             renderCategoriesSelector();
             renderStoreProducts();
         }
-
-        // نظام المزامنة الحية (Real-time) مع الحفاظ على تصحيح الصور فوراً
-        sb.channel('public:app_state_store_realtime')
-          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'app_state', filter: 'id=eq.simo_store_data' }, payload => {
-              if (payload.new && payload.new.payload) {
-                  orders = payload.new.payload.orders || [];
-                  colors = payload.new.payload.colors || DEFAULT_COLORS;
-                  categories = payload.new.payload.categories || DEFAULT_CATEGORIES;
-                  counters = payload.new.payload.counters || counters;
-
-                  colors.forEach(item => {
-                      item.img = sanitizeImgPath(item.img, item.name);
-                  });
-
-                  if (!categories.some(c => c.id === selectedCategory)) {
-                      selectedCategory = categories[0].id;
-                  }
-                  renderCategoriesSelector();
-                  renderStoreProducts();
-              }
-          })
-          .subscribe();
 
         loadStoreData();
 
@@ -347,7 +325,7 @@
             });
 
             const newOrder = {
-                id: nextOrderId(selectedItems),
+                id: '',
                 productName: summaryParts.join(' + '),
                 items: selectedItems,
                 quantity: selectedItems.reduce((sum, i) => sum + i.qty, 0),
@@ -360,14 +338,16 @@
                 createdAt: Date.now()
             };
 
-            orders.unshift(newOrder);
-            const { data: curState } = await sb.from('app_state').select('payload').eq('id', 'simo_store_data').single();
-            let currentPayload = curState && curState.payload ? curState.payload : {};
-            currentPayload.orders = orders;
-            currentPayload.colors = colors;
-            currentPayload.categories = categories;
-            currentPayload.counters = counters;
-            await sb.from('app_state').upsert({ id: 'simo_store_data', payload: currentPayload });
+            const { error: orderErr } = await sb.rpc('place_order', {
+                p_items: selectedItems,
+                p_name: newOrder.clientName,
+                p_phone: newOrder.phone,
+                p_address: newOrder.address
+            });
+            if (orderErr) {
+                alert('تعذر إرسال الطلب، المرجو المحاولة مرة أخرى.');
+                return;
+            }
 
             document.getElementById('success-modal').classList.remove('hidden');
             document.getElementById('customerOrderForm').reset();
