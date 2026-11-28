@@ -61,7 +61,7 @@
                 if (typeof tok === 'string' && tok.length > 20) {
                     localStorage.setItem('SIMO_LOGGED_IN', 'true');
                     localStorage.setItem('SIMO_TOKEN', tok);
-                    window.location.href = 'index.html';
+                    window.location.href = '/';
                 } else {
                     document.getElementById('errorMsg').classList.remove('hidden');
                 }
