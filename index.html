@@ -267,6 +267,18 @@
                 <button onclick="closeStockSettings()" class="text-slate-400 hover:text-white text-lg">&times;</button>
             </div>
             <div id="stock-settings-list" class="space-y-3"></div>
+            <div class="border-t border-slate-800 pt-3 space-y-2.5">
+                <h4 class="text-xs font-extrabold text-amber-400">➕ منتج جديد</h4>
+                <input type="text" id="np-name" placeholder="اسم المنتج الجديد" class="w-full px-3 py-2.5 rounded-xl border border-slate-700 text-xs font-bold bg-slate-950 text-white focus:outline-none">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <input type="number" id="np-price" min="0" placeholder="الثمن (د.م)" class="px-3 py-2.5 rounded-xl border border-slate-700 text-xs font-bold bg-slate-950 text-white focus:outline-none">
+                    <input type="number" id="np-qty" min="0" placeholder="الكمية" class="px-3 py-2.5 rounded-xl border border-slate-700 text-xs font-bold bg-slate-950 text-white focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <select id="np-category" class="px-3 py-2.5 rounded-xl border border-slate-700 text-xs font-bold bg-slate-950 text-white focus:outline-none"></select>
+                    <select id="np-img" class="px-3 py-2.5 rounded-xl border border-slate-700 text-xs font-bold bg-slate-950 text-white focus:outline-none"></select>
+                </div>
+            </div>
             <div class="flex gap-2.5 pt-2">
                 <button onclick="resetStockSection()" class="px-4 bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 py-3 rounded-xl font-bold text-xs transition-smooth">تصفير الأرقام</button>
                 <button onclick="applyStockSettings()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-xs shadow-md transition-smooth">تم (تطبيق التعديلات)</button>
@@ -479,6 +491,8 @@
         // ---------- ترجمة الواجهة: العربية (الأصل) / FR / EN ----------
         let currentSellerLang = localStorage.getItem('SIMO_LANG') || 'ar';
         const I18N_PAIRS = [
+            ["➕ منتج جديد", "➕ Nouveau produit", "➕ New product"],
+            ["الصورة: تلقائي", "Image : auto", "Image: auto"],
             ["طلبات الزبائن الواردة من المتجر (بانتظار التأكيد وإسناد اللفرور)", "Commandes clients de la boutique (en attente de confirmation et d'assignation au livreur)", "Customer orders from the store (pending confirmation and courier assignment)"],
             ["كينقص أوتوماتيكيا ملي كيتسلم أي طلب. تقدر تعدل يدويا بـ (+) و (-) ولا بالضغط على الرقم، ومن بعد اضغط حفظ.", "Diminue automatiquement à chaque livraison. Modifiez avec (+) et (-) ou en tapant le chiffre, puis Enregistrer.", "Decreases automatically on each delivery. Edit with (+) and (-) or by tapping the number, then Save."],
             ["سطوك الدار: تعديل يدوي بـ (+) و (-) ولا بالضغط على الرقم، ومن بعد اضغط حفظ.", "Stock maison : modification manuelle avec (+) et (-) ou en tapant le chiffre, puis Enregistrer.", "Home stock: manual edit with (+) and (-) or by tapping the number, then Save."],
@@ -1797,11 +1811,22 @@
             alert('تم حفظ البيانات بنجاح!');
         }
 
+        let stockNamesDraft = {};
+        function setStockDraftName(id, name) { stockNamesDraft[id] = name; }
         function openStockSettings(kind) {
             stockSettingsKind = kind;
             stockSettingsDraft = JSON.parse(JSON.stringify(stockMetaFor(kind)));
+            stockNamesDraft = {};
             document.getElementById('stock-settings-title').innerText = (kind === 'livreur' ? 'الطلبات لي عند اللفرور' : 'السطوك لي عندي في الدار') + ' — تعديل المربعات والألوان';
             renderStockSettingsList();
+            const catSel = document.getElementById('np-category');
+            if (catSel) catSel.innerHTML = categories.map(c => `<option value="${esc(c.id)}">${esc(c.nameAr)} (${esc(c.nameFr)})</option>`).join('');
+            const imgSel = document.getElementById('np-img');
+            if (imgSel) {
+                const imgs = [...new Set(colors.map(c => c.img).filter(Boolean))];
+                imgSel.innerHTML = '<option value="">الصورة: تلقائي</option>' + imgs.map(i => `<option value="${esc(i)}">${esc(i)}</option>`).join('');
+            }
+            ['np-name', 'np-price', 'np-qty'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
             document.getElementById('stock-settings-modal').classList.remove('hidden');
         }
         function closeStockSettings() {
@@ -1815,6 +1840,7 @@
                 const palette = STOCK_PALETTE.map(c => '<div onclick="setStockDraftColor(\'' + item.id + '\', \'' + c.hex + '\')" title="' + c.name + '" style="background-color:' + c.hex + ';" class="w-7 h-7 rounded-full cursor-pointer border-2 ' + (cur === c.hex ? 'border-amber-400' : 'border-slate-700') + '"></div>').join('');
                 return `
                 <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-2.5">
+                    <input type="text" value="${esc(item.name)}" onchange="setStockDraftName('${item.id}', this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-700 text-xs font-bold bg-slate-900 text-white focus:outline-none" placeholder="اسم المنتج">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-extrabold text-white">${esc(item.name)}</span>
                         <label class="flex items-center gap-1.5 text-[10px] font-bold text-slate-400">لون آخر <input type="color" value="${cur}" onchange="setStockDraftColor('${item.id}', this.value)" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border border-slate-700"></label>
@@ -1833,9 +1859,36 @@
             const kind = stockSettingsKind;
             if (kind === 'livreur') livreurStockMeta = stockSettingsDraft;
             else homeStockMeta = stockSettingsDraft;
+            let changed = false;
+            colors.forEach(item => {
+                const nn = (stockNamesDraft[item.id] || '').trim();
+                if (nn && nn !== item.name) { item.name = nn; changed = true; }
+            });
+            const npName = ((document.getElementById('np-name') || {}).value || '').trim();
+            if (npName) {
+                const npPrice = parseFloat(document.getElementById('np-price').value) || 0;
+                const npQty = Math.max(0, parseInt(document.getElementById('np-qty').value) || 0);
+                const npCat = document.getElementById('np-category').value || 'parasols';
+                const npImg = document.getElementById('np-img').value;
+                let base = npName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+                if (!base) base = 'prod_' + Date.now().toString(36);
+                let nid = base; let k = 2;
+                while (colors.some(c => c.id === nid)) { nid = base + '_' + k; k++; }
+                colors.push({ id: nid, name: npName, stock: npQty, price: npPrice, img: sanitizeImgPath(npImg, npName), category: npCat });
+                const stockObj = kind === 'livreur' ? livreurStock : homeStock;
+                stockObj[nid] = npQty;
+                changed = true;
+            }
             closeStockSettings();
             renderStockTrackers();
-            await saveStockTrackers();
+            if (changed) {
+                await saveAllToSupabase();
+                renderInventoryList();
+                renderOrderItems();
+                updateCategorySelects();
+            } else {
+                await saveStockTrackers();
+            }
             stockDirty[kind] = false;
             alert('تم حفظ البيانات بنجاح!');
         }
@@ -1965,4 +2018,4 @@
         }
     </script>
 </body>
-            </html>
+                </html>
