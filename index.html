@@ -465,7 +465,12 @@
 
     <script>
 
-        function logoutAdmin() {
+        function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+        function telHref(p){return 'tel:'+String(p==null?'':p).replace(/[^0-9+]/g,'');}
+
+        async function logoutAdmin() {
+            const tok = localStorage.getItem('SIMO_TOKEN') || '';
+            try { if (tok) await sb.rpc('admin_logout', { p_token: tok }); } catch (e) {}
             localStorage.removeItem('SIMO_LOGGED_IN');
             localStorage.removeItem('SIMO_TOKEN');
             window.location.href = '/login';
@@ -871,8 +876,8 @@
                         <i class="fa-solid fa-bell animate-bounce"></i>
                     </div>
                     <div>
-                        <h4 class="text-xs font-black text-emerald-400">${title}</h4>
-                        <p class="text-[11px] text-slate-100 font-bold mt-1 leading-relaxed">${bodyText}</p>
+                        <h4 class="text-xs font-black text-emerald-400">${esc(title)}</h4>
+                        <p class="text-[11px] text-slate-100 font-bold mt-1 leading-relaxed">${esc(bodyText)}</p>
                     </div>
                 </div>
                 <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white text-lg font-black px-1.5">&times;</button>
@@ -962,7 +967,7 @@
                 if (!el) return;
                 const cur = el.value;
                 let html = id === 'modalCourierSelect' ? '<option value="">-- اختر اللفرور --</option>' : '';
-                html += list.map(l => '<option value="' + String(l.value).replace(/"/g, '&quot;') + '">' + (id === 'assignCourier' ? '🛵 ' : '') + livreurDisplay(l) + '</option>').join('');
+                html += list.map(l => '<option value="' + esc(l.value) + '">' + (id === 'assignCourier' ? '🛵 ' : '') + esc(livreurDisplay(l)) + '</option>').join('');
                 el.innerHTML = html;
                 if (cur && list.some(l => l.value === cur)) el.value = cur;
             });
@@ -973,7 +978,7 @@
             const titles = { add: '➕ إضافة لفرور جديد', edit: '✏️ تعديل اللفرور', pwd: '🔑 تعديل كلمة السر' };
             document.getElementById('livreur-modal-title').innerText = titles[mode];
             const sel = document.getElementById('lm-select');
-            sel.innerHTML = getLivreurs().map(l => '<option value="' + l.slot + '">' + livreurDisplay(l) + '</option>').join('');
+            sel.innerHTML = getLivreurs().map(l => '<option value="' + l.slot + '">' + esc(livreurDisplay(l)) + '</option>').join('');
             const pre = document.getElementById('assignCourier') ? slotOfCourierValue(document.getElementById('assignCourier').value) : 1;
             sel.value = String(pre);
             document.getElementById('lm-select-wrap').classList.toggle('hidden', mode === 'add');
@@ -1159,7 +1164,7 @@
             const selects = [document.getElementById('edit-category-input'), document.getElementById('new-prod-category')];
             selects.forEach(sel => {
                 if (!sel) return;
-                sel.innerHTML = categories.map(cat => `<option value="${cat.id}">${cat.nameAr} (${cat.nameFr})</option>`).join('');
+                sel.innerHTML = categories.map(cat => `<option value="${esc(cat.id)}">${esc(cat.nameAr)} (${esc(cat.nameFr)})</option>`).join('');
             });
         }
 
@@ -1175,8 +1180,8 @@
             container.innerHTML = categories.map(cat => `
                 <div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-3 rounded-xl text-xs">
                     <div>
-                        <div class="font-black text-white">${cat.nameAr} <span class="text-[10px] text-slate-400">(${cat.nameFr})</span></div>
-                        <div class="text-[10px] text-indigo-400 font-mono mt-0.5">ID: ${cat.id}</div>
+                        <div class="font-black text-white">${esc(cat.nameAr)} <span class="text-[10px] text-slate-400">(${esc(cat.nameFr)})</span></div>
+                        <div class="text-[10px] text-indigo-400 font-mono mt-0.5">ID: ${esc(cat.id)}</div>
                     </div>
                     <div>
                         <button onclick="deleteCategory('${cat.id}')" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 px-2.5 py-1.5 rounded-lg transition-smooth"><i class="fa-solid fa-trash"></i></button>
@@ -1306,16 +1311,16 @@
                 <div class="border border-amber-500/30 rounded-2xl p-4 bg-slate-900/90 shadow-md flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div class="space-y-1.5">
                         <div class="flex items-center gap-2">
-                            <span class="text-xs font-black text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-xl">${order.clientName || 'زبون'}</span>
-                            <span class="text-xs text-slate-300 font-bold">${order.productName}</span>
+                            <span class="text-xs font-black text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-xl">${esc(order.clientName || 'زبون')}</span>
+                            <span class="text-xs text-slate-300 font-bold">${esc(order.productName)}</span>
                         </div>
                         <p class="text-xs text-slate-300 flex items-center gap-1.5">
-                            <span class="text-rose-400">📍</span> ${order.address}
+                            <span class="text-rose-400">📍</span> ${esc(order.address)}
                         </p>
-                        <a href="tel:${order.phone}" class="inline-block text-xs font-bold text-indigo-400 hover:underline" dir="ltr">📞 ${order.phone}</a>
+                        <a href="${telHref(order.phone)}" class="inline-block text-xs font-bold text-indigo-400 hover:underline" dir="ltr">📞 ${esc(order.phone)}</a>
                     </div>
                     <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-                        <span class="font-black text-white bg-slate-800 px-3 py-2 rounded-xl text-xs">${order.price} د.م</span>
+                        <span class="font-black text-white bg-slate-800 px-3 py-2 rounded-xl text-xs">${esc(order.price)} د.م</span>
                         <div class="flex flex-wrap items-center gap-1.5">
                             <a href="${waClientLink(order)}" target="_blank" rel="noopener" class="bg-green-600 hover:bg-green-700 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs shadow-md transition-smooth flex items-center gap-1.5">
                                 <i class="fa-brands fa-whatsapp"></i> <span>واتساب الزبون</span>
@@ -1346,7 +1351,7 @@
             container.innerHTML = currentOrderItems.map((item, index) => `
                 <div class="flex items-center gap-2 bg-slate-900 p-2.5 rounded-xl border border-slate-700">
                     <select onchange="updateItemProduct(${index}, this.value)" class="flex-1 min-w-0 max-w-full px-3 py-2 rounded-lg border border-slate-700 text-xs font-bold bg-slate-950 text-white focus:outline-none">
-                        ${colors.map(c => `<option value="${c.id}" ${c.id === item.productId ? 'selected' : ''}>${c.name} (${c.price} د.م)</option>`).join('')}
+                        ${colors.map(c => `<option value="${esc(c.id)}" ${c.id === item.productId ? 'selected' : ''}>${esc(c.name)} (${c.price} د.م)</option>`).join('')}
                     </select>
                     <input type="number" min="1" value="${item.qty}" oninput="updateItemQty(${index}, this.value)" class="w-16 px-2 py-2 rounded-lg border border-slate-700 text-xs font-bold bg-slate-950 text-white text-center focus:outline-none" placeholder="العدد">
                     ${currentOrderItems.length > 1 ? `<button type="button" onclick="removeOrderItemRow(${index})" class="text-rose-400 hover:text-rose-300 px-2 py-1 text-xs"><i class="fa-solid fa-trash"></i></button>` : ''}
@@ -1692,18 +1697,18 @@
                 <div class="border border-slate-800 rounded-2xl p-4 bg-slate-900/80 shadow-md">
                     <div class="flex justify-between items-start gap-2 mb-2">
                         <div>
-                            <span class="text-[11px] bg-indigo-500/20 text-indigo-300 font-bold px-2.5 py-1 rounded-xl">${order.productName}</span>
-                            ${order.status === 'delivered' && (order.courierName || order.courierAssigned) ? `<span class="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-lg ml-1">👤 ${order.courierName || order.courierAssigned}</span>` : (order.courierAssigned ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 font-bold px-2 py-0.5 rounded-lg ml-1">👤 ${order.courierAssigned}</span>` : '')}
-                            ${order.status === 'delivered' && order.deliveredAt ? `<span class="text-[10px] bg-slate-700/60 text-slate-300 font-bold px-2 py-0.5 rounded-lg ml-1" dir="ltr">📅 ${formatDeliveryTime(order.deliveredAt)}</span>` : ''}
-                            <p class="font-bold text-slate-200 text-xs mt-2">📍 ${order.address}</p>
-                            ${order.status === 'refused' && order.refusalReason ? `<p class="text-[11px] text-rose-400 font-bold mt-1">❌ سبب الرفض: ${order.refusalReason}</p>` : ''}
-                            ${order.status === 'scheduled' && order.scheduledDate ? `<p class="text-[11px] text-sky-400 font-bold mt-1">📅 موعد الجدولة: ${order.scheduledDate} الساعة ${order.scheduledTime || ''}</p>` : ''}
+                            <span class="text-[11px] bg-indigo-500/20 text-indigo-300 font-bold px-2.5 py-1 rounded-xl">${esc(order.productName)}</span>
+                            ${order.status === 'delivered' && (order.courierName || order.courierAssigned) ? `<span class="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-lg ml-1">👤 ${esc(order.courierName || order.courierAssigned)}</span>` : (order.courierAssigned ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 font-bold px-2 py-0.5 rounded-lg ml-1">👤 ${esc(order.courierAssigned)}</span>` : '')}
+                            ${order.status === 'delivered' && order.deliveredAt ? `<span class="text-[10px] bg-slate-700/60 text-slate-300 font-bold px-2 py-0.5 rounded-lg ml-1" dir="ltr">📅 ${esc(formatDeliveryTime(order.deliveredAt))}</span>` : ''}
+                            <p class="font-bold text-slate-200 text-xs mt-2">📍 ${esc(order.address)}</p>
+                            ${order.status === 'refused' && order.refusalReason ? `<p class="text-[11px] text-rose-400 font-bold mt-1">❌ سبب الرفض: ${esc(order.refusalReason)}</p>` : ''}
+                            ${order.status === 'scheduled' && order.scheduledDate ? `<p class="text-[11px] text-sky-400 font-bold mt-1">📅 موعد الجدولة: ${esc(order.scheduledDate)} الساعة ${esc(order.scheduledTime || '')}</p>` : ''}
                         </div>
                         <button onclick="deleteOrder('${order.id}')" class="text-slate-400 hover:text-rose-400 p-1.5 text-xs bg-slate-800 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
                     </div>
                     <div class="flex justify-between items-center mt-3 pt-2.5 border-t border-slate-800 text-xs">
-                        <a href="tel:${order.phone}" class="font-bold text-indigo-400 hover:underline" dir="ltr">📞 ${order.phone}</a>
-                        <span class="font-extrabold text-white bg-slate-800 px-2.5 py-1 rounded-lg">${order.price} د.م</span>
+                        <a href="${telHref(order.phone)}" class="font-bold text-indigo-400 hover:underline" dir="ltr">📞 ${esc(order.phone)}</a>
+                        <span class="font-extrabold text-white bg-slate-800 px-2.5 py-1 rounded-lg">${esc(order.price)} د.م</span>
                     </div>
                 </div>
             `).join('');
@@ -1738,7 +1743,7 @@
                 const textColor = isLight ? '#111827' : '#ffffff';
                 return `
                 <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-2xl flex flex-col items-center gap-2 shadow-md">
-                    <div class="text-[11px] font-extrabold text-white text-center leading-snug">${item.name}</div>
+                    <div class="text-[11px] font-extrabold text-white text-center leading-snug">${esc(item.name)}</div>
                     <input type="number" min="0" value="${val}" onchange="setStockTracker('${kind}', '${item.id}', this.value)" class="w-full h-14 rounded-xl text-center text-2xl font-extrabold border border-white/10 focus:outline-none" style="background-color:${hex};color:${textColor};box-shadow:inset 0 2px 4px rgba(0,0,0,0.25);">
                     <div class="flex w-full gap-1.5">
                         <button onclick="adjustStockTracker('${kind}', '${item.id}', -1)" class="flex-1 h-8 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-extrabold text-base">-</button>
@@ -1811,7 +1816,7 @@
                 return `
                 <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-extrabold text-white">${item.name}</span>
+                        <span class="text-xs font-extrabold text-white">${esc(item.name)}</span>
                         <label class="flex items-center gap-1.5 text-[10px] font-bold text-slate-400">لون آخر <input type="color" value="${cur}" onchange="setStockDraftColor('${item.id}', this.value)" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border border-slate-700"></label>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">${palette}</div>
@@ -1862,8 +1867,8 @@
                     <div class="flex items-center gap-3">
                         <img src="${finalImg}" onerror="this.src='black.jpg'" class="w-12 h-12 rounded-xl object-cover border border-slate-700 flex-shrink-0" alt="صورة">
                         <div>
-                            <div class="font-extrabold text-white text-sm">${item.name}</div>
-                            <div class="text-[10px] text-indigo-400 font-bold uppercase mt-0.5">الفئة: ${catName}</div>
+                            <div class="font-extrabold text-white text-sm">${esc(item.name)}</div>
+                            <div class="text-[10px] text-indigo-400 font-bold uppercase mt-0.5">الفئة: ${esc(catName)}</div>
                             <div class="text-[11px] text-slate-400 font-semibold mt-0.5">${item.price} د.م</div>
                         </div>
                     </div>
@@ -1941,7 +1946,7 @@
         function openRestockModal() {
             const select = document.getElementById('restock-color-select');
             if(!select) return;
-            select.innerHTML = colors.map(c => `<option value="${c.id}">${c.name} (المتوفر: ${c.stock})</option>`).join('');
+            select.innerHTML = colors.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (المتوفر: ${c.stock})</option>`).join('');
             document.getElementById('stock-modal').classList.remove('hidden');
         }
         function closeRestockModal() { document.getElementById('stock-modal').classList.add('hidden'); }
@@ -1960,4 +1965,4 @@
         }
     </script>
 </body>
-                        </html>
+            </html>
