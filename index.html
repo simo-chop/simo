@@ -1805,13 +1805,17 @@
                 const hex = ((stockMetaFor(kind)[item.id] || {}).color) || stockTrackerHex(item);
                 const isLight = (hex === '#ffffff' || hex === '#f5efe6');
                 const textColor = isLight ? '#111827' : '#ffffff';
+                const isCtrl = item.category === 'controllers' || /منيط|مانيط|manet|manit|controller/i.test(item.name || '');
+                const imgSrc = sanitizeImgPath(item.img, item.name);
+                const imgTag = isCtrl ? '' : `<img src="${esc(imgSrc)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'">`;
                 return `
                 <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-2xl flex flex-col items-center gap-2 shadow-md">
                     <div class="text-[11px] font-extrabold text-white text-center leading-snug">${esc(item.name)}</div>
-                    <input type="number" min="0" value="${val}" onchange="setStockTracker('${kind}', '${item.id}', this.value)" class="w-full h-14 rounded-xl text-center text-2xl font-extrabold border border-white/10 focus:outline-none" style="background-color:${hex};color:${textColor};box-shadow:inset 0 2px 4px rgba(0,0,0,0.25);">
-                    <div class="flex w-full gap-1.5">
-                        <button onclick="adjustStockTracker('${kind}', '${item.id}', -1)" class="flex-1 h-8 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-extrabold text-base">-</button>
-                        <button onclick="adjustStockTracker('${kind}', '${item.id}', 1)" class="flex-1 h-8 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-extrabold text-base">+</button>
+                    <div class="w-full h-24 rounded-xl border border-white/10 overflow-hidden" style="background-color:${hex};box-shadow:inset 0 2px 4px rgba(0,0,0,0.25);">${imgTag}</div>
+                    <div class="flex w-full gap-1 items-center">
+                        <button onclick="adjustStockTracker('${kind}', '${item.id}', -1)" class="flex-1 h-9 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-extrabold text-base">-</button>
+                        <input type="number" min="0" value="${val}" onchange="setStockTracker('${kind}', '${item.id}', this.value)" class="w-12 h-9 rounded-lg text-center text-base font-extrabold bg-slate-800 text-white border border-white/10 focus:outline-none" style="-moz-appearance:textfield;">
+                        <button onclick="adjustStockTracker('${kind}', '${item.id}', 1)" class="flex-1 h-9 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-extrabold text-base">+</button>
                     </div>
                 </div>`;
             }).join('');
