@@ -776,6 +776,8 @@
             ["فرق بين الكلمات بفاصلة (،)", "Séparez les mots par une virgule (,)", "Separate words with a comma (,)"],
             ["حفظ الإعدادات", "Enregistrer les paramètres", "Save settings"],
             ["مسح", "Supprimer", "Delete"],
+            ["يعمل", "Actif", "On"],
+            ["متوقف", "Arrêté", "Off"],
             ["تم حفظ الإعدادات", "Paramètres enregistrés", "Settings saved"],
             ["حذف هاد الرقم من اللائحة؟", "Supprimer ce numéro de la liste ?", "Remove this number from the list?"],
             ["ما كاين حتى رقم", "Aucun numéro", "No numbers"],
@@ -1289,10 +1291,10 @@
             }).join('');
         }
         const BOT_TIME_ROWS = [
-            { key: 'reportTimes', label: 'الرابور اليومي', def: ['20:00', '00:00'] },
-            { key: 'weeklyTimes', label: 'الرابور الأسبوعي (نهار الحد)', def: ['12:00'] },
-            { key: 'weatherTimes', label: 'صورة الطقس', def: ['07:00'] },
-            { key: 'rainTimes', label: 'تنبيه الشتا', def: ['17:00'] }
+            { key: 'reportTimes', en: 'reportEnabled', label: 'الرابور اليومي', def: ['20:00', '00:00'] },
+            { key: 'weeklyTimes', en: 'weeklyEnabled', label: 'الرابور الأسبوعي (نهار الحد)', def: ['12:00'] },
+            { key: 'weatherTimes', en: 'weatherEnabled', label: 'صورة الطقس', def: ['07:00'] },
+            { key: 'rainTimes', en: 'rainEnabled', label: 'تنبيه الشتا', def: ['17:00'] }
         ];
         let botTimesEdit = null;
         function botTimesOf(row) {
@@ -1314,30 +1316,42 @@
         function renderBotTimes(src) {
             const host = document.getElementById('bs-times');
             if (!host) return;
+            const c = botState.botSettings || {};
             host.innerHTML = BOT_TIME_ROWS.map(r => {
                 const times = (src && Array.isArray(src[r.key]) && src[r.key].length) ? src[r.key] : botTimesOf(r);
+                const en = (src && src.__en && typeof src.__en[r.en] === 'boolean') ? src.__en[r.en] : c[r.en] !== false;
                 const sels = times.map((t, i) =>
                     '<span class="flex items-center gap-1.5" dir="ltr">'
                     + '<select data-key="' + r.key + '" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white">' + hourOptionsHtml(t) + '</select>'
                     + (times.length > 1 ? '<button onclick="botTimeRemove(\'' + r.key + '\',' + i + ')" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 px-2 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">مسح</button>' : '')
                     + '</span>').join('');
-                return '<div class="flex items-center justify-between gap-2 flex-wrap">'
+                return '<div data-en-key="' + r.en + '" data-en-val="' + (en ? '1' : '0') + '" class="flex items-center justify-between gap-2 flex-wrap">'
                     + '<span class="font-bold text-white">' + r.label + '</span>'
-                    + '<span class="flex items-center gap-1.5 flex-wrap justify-end">' + sels
+                    + '<span class="flex items-center gap-1.5 flex-wrap justify-end' + (en ? '' : ' opacity-40') + '">' + sels
                     + '<button onclick="botTimeAdd(\'' + r.key + '\')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">+</button>'
-                    + '</span></div>';
+                    + '</span>'
+                    + '<button onclick="botTimeToggle(\'' + r.en + '\')" class="' + (en ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30' : 'bg-rose-500/20 text-rose-400 hover:bg-rose-500/30') + ' px-2.5 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">' + (en ? 'يعمل' : 'متوقف') + '</button>'
+                    + '</div>';
             }).join('');
         }
         function harvestBotTimes() {
-            const out = {};
+            const out = { __en: {} };
             document.querySelectorAll('#bs-times select[data-key]').forEach(s => {
                 (out[s.dataset.key] = out[s.dataset.key] || []).push(s.value);
+            });
+            document.querySelectorAll('#bs-times [data-en-key]').forEach(el => {
+                out.__en[el.dataset.enKey] = el.dataset.enVal === '1';
             });
             return out;
         }
         function botTimeAdd(key) {
             botTimesEdit = harvestBotTimes();
             (botTimesEdit[key] = botTimesEdit[key] || []).push('12:00');
+            renderBotTimes(botTimesEdit);
+        }
+        function botTimeToggle(enKey) {
+            botTimesEdit = harvestBotTimes();
+            botTimesEdit.__en[enKey] = !botTimesEdit.__en[enKey];
             renderBotTimes(botTimesEdit);
         }
         function botTimeRemove(key, i) {
@@ -1370,6 +1384,10 @@
                 weeklyTimes: timesArr('weeklyTimes'),
                 weatherTimes: timesArr('weatherTimes'),
                 rainTimes: timesArr('rainTimes'),
+                reportEnabled: !(hv.__en && hv.__en.reportEnabled === false),
+                weeklyEnabled: !(hv.__en && hv.__en.weeklyEnabled === false),
+                weatherEnabled: !(hv.__en && hv.__en.weatherEnabled === false),
+                rainEnabled: !(hv.__en && hv.__en.rainEnabled === false),
                 kw: {
                     report: parseKw('bs-kw-report'),
                     weekly: parseKw('bs-kw-weekly'),
