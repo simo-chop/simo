@@ -70,6 +70,9 @@
                 <button onclick="copyCourierLink('livreur')" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold px-2.5 py-2 rounded-xl border border-slate-700 shadow-xs transition-smooth">
                     <i class="fa-solid fa-link"></i> نسخ رابط اللفرور
                 </button>
+                <button onclick="openBotModal()" class="bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold px-2.5 py-2 rounded-xl border border-sky-700 shadow-xs transition-smooth">
+                    <i class="fa-brands fa-telegram"></i> البوت
+                </button>
             </div>
         </div>
     </header>
@@ -350,6 +353,35 @@
             <div class="flex gap-2.5 pt-2">
                 <button id="lm-submit" onclick="submitLivreurModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-xs shadow-md transition-smooth">حفظ</button>
                 <button onclick="closeLivreurModal()" class="px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl font-bold text-xs transition-smooth">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إعدادات البوت ديال التلغرام -->
+    <div id="bot-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 text-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2"><i class="fa-brands fa-telegram text-sky-400"></i> <span>إعدادات البوت</span></h3>
+                <button onclick="closeBotModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+            </div>
+            <div class="space-y-5 text-xs">
+                <div>
+                    <div class="font-bold text-slate-300 mb-2">المسموح ليهم يستعملو البوت:</div>
+                    <div id="bot-admins-list" class="space-y-2"></div>
+                </div>
+                <div>
+                    <div class="font-bold text-slate-300 mb-2">طلبات الدخول:</div>
+                    <div id="bot-requests-list" class="space-y-2"></div>
+                </div>
+                <div>
+                    <div class="font-bold text-slate-300 mb-2">اللفرورات فالتلغرام:</div>
+                    <div id="bot-couriers-list" class="space-y-2"></div>
+                </div>
+                <div id="bot-error" class="hidden text-rose-400 font-bold"></div>
+            </div>
+            <div class="flex gap-2.5 pt-2 border-t border-slate-800">
+                <a href="https://t.me/Simochop_bot" target="_blank" rel="noopener" class="flex-1 text-center bg-sky-600 hover:bg-sky-500 text-white py-3 rounded-xl font-bold text-xs shadow-md transition-smooth">فتح البوت فالتلغرام</a>
+                <button onclick="closeBotModal()" class="px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl font-bold text-xs transition-smooth">إلغاء</button>
             </div>
         </div>
     </div>
@@ -699,7 +731,23 @@
             ["أبيض", "Blanc", "White"],
             ["أزرق", "Bleu", "Blue"],
             ["وردي", "Rose", "Pink"],
-            ["د.م", "MAD", "MAD"]
+            ["د.م", "MAD", "MAD"],
+            ["البوت", "Bot", "Bot"],
+            ["إعدادات البوت", "Paramètres du bot", "Bot settings"],
+            ["المسموح ليهم يستعملو البوت:", "Personnes autorisées à utiliser le bot :", "People allowed to use the bot:"],
+            ["طلبات الدخول:", "Demandes d'accès :", "Access requests:"],
+            ["اللفرورات فالتلغرام:", "Livreurs sur Telegram :", "Couriers on Telegram:"],
+            ["نتا (المالك)", "Vous (le propriétaire)", "You (the owner)"],
+            ["ما كاين حتى واحد آخر", "Aucune autre personne", "No one else"],
+            ["ما كاين حتى طلب دخول", "Aucune demande d'accès", "No access requests"],
+            ["مربوط", "Lié", "Linked"],
+            ["ماشي مربوط", "Non lié", "Not linked"],
+            ["قطع الربط", "Délier", "Unlink"],
+            ["فتح البوت فالتلغرام", "Ouvrir le bot sur Telegram", "Open the bot on Telegram"],
+            ["وقع مشكل، عاود حاول", "Un problème est survenu, réessayez", "Something went wrong, try again"],
+            ["حذف هاد الشخص من البوت؟ ما غاديش توصلو حتى تنبيه.", "Retirer cette personne du bot ? Elle ne recevra plus aucune notification.", "Remove this person from the bot? They will no longer receive notifications."],
+            ["قطع الربط ديال هاد اللفرور مع البوت؟", "Délier ce livreur du bot ?", "Unlink this courier from the bot?"],
+            ["رفض الطلب ديال هاد الشخص؟", "Rejeter la demande de cette personne ?", "Decline this person's request?"]
         ];
         const AR_RE = /[؀-ۿ]/;
         const I18N_COMPILED = I18N_PAIRS.slice().sort((a, b) => b[0].length - a[0].length).map(p => {
@@ -1086,6 +1134,139 @@
             alert(livreurModalMode === 'add' ? 'تمت إضافة اللفرور' : (livreurModalMode === 'edit' ? 'تم تعديل اللفرور' : 'تم تغيير كلمة السر'));
         }
 
+        // ---------- إعدادات البوت ديال التلغرام ----------
+        let botState = { tgAdmins: [], tgJoinRequests: {}, courierChats: {}, tgAdminNames: {} };
+        let botStateSig = '';
+        function captureBotState(payload) {
+            if (!payload) return;
+            botState = {
+                tgAdmins: Array.isArray(payload.tgAdmins) ? payload.tgAdmins.map(String) : [],
+                tgJoinRequests: payload.tgJoinRequests && typeof payload.tgJoinRequests === 'object' ? payload.tgJoinRequests : {},
+                courierChats: payload.courierChats && typeof payload.courierChats === 'object' ? payload.courierChats : {},
+                tgAdminNames: payload.tgAdminNames && typeof payload.tgAdminNames === 'object' ? payload.tgAdminNames : {}
+            };
+            const sig = JSON.stringify(botState);
+            const modal = document.getElementById('bot-modal');
+            if (sig !== botStateSig && modal && !modal.classList.contains('hidden')) renderBotModal();
+            botStateSig = sig;
+        }
+        function botPersonLabel(id) {
+            const n = botState.tgAdminNames[String(id)];
+            if (n && (n.name || n.phone)) return esc(n.name || '') + (n.phone ? ' · ' + esc(n.phone) : '');
+            return 'ID: ' + esc(String(id));
+        }
+        function renderBotModal() {
+            const adminsEl = document.getElementById('bot-admins-list');
+            const reqEl = document.getElementById('bot-requests-list');
+            const courEl = document.getElementById('bot-couriers-list');
+            if (!adminsEl || !reqEl || !courEl) return;
+            let html = '<div class="flex items-center justify-between bg-slate-800/70 border border-slate-700/70 rounded-xl px-3 py-2.5">'
+                + '<span class="font-bold text-amber-400">👑 نتا (المالك)</span></div>';
+            if (botState.tgAdmins.length === 0) {
+                html += '<div class="text-slate-500 font-bold text-center py-1">ما كاين حتى واحد آخر</div>';
+            } else {
+                html += botState.tgAdmins.map(id =>
+                    '<div class="flex items-center justify-between bg-slate-800/70 border border-slate-700/70 rounded-xl px-3 py-2.5 gap-2">'
+                    + '<span class="font-bold text-white truncate">' + botPersonLabel(id) + '</span>'
+                    + '<button onclick="botRemoveAdmin(\'' + esc(String(id)) + '\')" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 px-2.5 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">حذف</button>'
+                    + '</div>').join('');
+            }
+            adminsEl.innerHTML = html;
+
+            const reqs = Object.entries(botState.tgJoinRequests);
+            if (reqs.length === 0) {
+                reqEl.innerHTML = '<div class="text-slate-500 font-bold text-center py-1">ما كاين حتى طلب دخول</div>';
+            } else {
+                reqEl.innerHTML = reqs.map(([id, r]) =>
+                    '<div class="bg-slate-800/70 border border-slate-700/70 rounded-xl px-3 py-2.5 space-y-2">'
+                    + '<div class="font-bold text-white">' + esc((r && r.name) || '؟') + (r && r.phone ? ' · <span dir="ltr">' + esc(r.phone) + '</span>' : '') + '</div>'
+                    + '<div class="flex gap-2">'
+                    + '<button onclick="botApprove(\'' + esc(String(id)) + '\')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-lg font-bold transition-smooth">قبول</button>'
+                    + '<button onclick="botDecline(\'' + esc(String(id)) + '\')" class="flex-1 bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 py-1.5 rounded-lg font-bold transition-smooth">رفض</button>'
+                    + '</div></div>').join('');
+            }
+
+            courEl.innerHTML = getLivreurs().map(l => {
+                const linked = botState.courierChats[String(l.slot)];
+                return '<div class="flex items-center justify-between bg-slate-800/70 border border-slate-700/70 rounded-xl px-3 py-2.5 gap-2">'
+                    + '<span class="font-bold text-white truncate">' + esc(livreurDisplay(l)) + '</span>'
+                    + (linked
+                        ? '<span class="flex items-center gap-2 flex-shrink-0"><span class="text-emerald-400 font-bold">مربوط</span>'
+                          + '<button onclick="botUnlinkCourier(' + Number(l.slot) + ')" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 px-2.5 py-1.5 rounded-lg font-bold transition-smooth">قطع الربط</button></span>'
+                        : '<span class="text-slate-500 font-bold flex-shrink-0">ماشي مربوط</span>')
+                    + '</div>';
+            }).join('');
+        }
+        async function openBotModal() {
+            document.getElementById('bot-error').classList.add('hidden');
+            document.getElementById('bot-modal').classList.remove('hidden');
+            renderBotModal();
+            try {
+                const { data } = await getStateRow();
+                if (data && data.payload) captureBotState(data.payload);
+            } catch (e) {}
+        }
+        function closeBotModal() { document.getElementById('bot-modal').classList.add('hidden'); }
+        function botError() { const e = document.getElementById('bot-error'); e.innerText = 'وقع مشكل، عاود حاول'; e.classList.remove('hidden'); }
+        async function botSave(partial) {
+            try {
+                await saveStateRow(partial);
+                return true;
+            } catch (e) { botError(); return false; }
+        }
+        async function botRemoveAdmin(id) {
+            id = String(id);
+            if (!confirm('حذف هاد الشخص من البوت؟ ما غاديش توصلو حتى تنبيه.')) return;
+            const names = Object.assign({}, botState.tgAdminNames);
+            delete names[id];
+            if (await botSave({ tgAdmins: botState.tgAdmins.filter(a => String(a) !== id), tgAdminNames: names })) {
+                botState.tgAdmins = botState.tgAdmins.filter(a => String(a) !== id);
+                botState.tgAdminNames = names;
+                botStateSig = JSON.stringify(botState);
+                renderBotModal();
+            }
+        }
+        async function botApprove(id) {
+            id = String(id);
+            const req = botState.tgJoinRequests[id];
+            if (!req) return;
+            const admins = botState.tgAdmins.map(String);
+            if (!admins.includes(id)) admins.push(id);
+            const names = Object.assign({}, botState.tgAdminNames);
+            names[id] = { name: String(req.name || ''), phone: String(req.phone || '') };
+            const reqs = Object.assign({}, botState.tgJoinRequests);
+            delete reqs[id];
+            if (await botSave({ tgAdmins: admins, tgAdminNames: names, tgJoinRequests: reqs })) {
+                botState.tgAdmins = admins;
+                botState.tgAdminNames = names;
+                botState.tgJoinRequests = reqs;
+                botStateSig = JSON.stringify(botState);
+                renderBotModal();
+            }
+        }
+        async function botDecline(id) {
+            id = String(id);
+            if (!botState.tgJoinRequests[id]) return;
+            if (!confirm('رفض الطلب ديال هاد الشخص؟')) return;
+            const reqs = Object.assign({}, botState.tgJoinRequests);
+            delete reqs[id];
+            if (await botSave({ tgJoinRequests: reqs })) {
+                botState.tgJoinRequests = reqs;
+                botStateSig = JSON.stringify(botState);
+                renderBotModal();
+            }
+        }
+        async function botUnlinkCourier(slot) {
+            if (!confirm('قطع الربط ديال هاد اللفرور مع البوت؟')) return;
+            const chats = Object.assign({}, botState.courierChats);
+            delete chats[String(slot)];
+            if (await botSave({ courierChats: chats })) {
+                botState.courierChats = chats;
+                botStateSig = JSON.stringify(botState);
+                renderBotModal();
+            }
+        }
+
         async function loadDataFromSupabase() {
             try {
                 const { data } = await getStateRow();
@@ -1100,6 +1281,7 @@
                     livreurStockMeta = data.payload.livreurStockMeta || {};
                     homeStockMeta = data.payload.homeStockMeta || {};
                     livreurs = data.payload.livreurs || null;
+                    captureBotState(data.payload);
                     renderLivreurSelects();
                 }
             } catch (e) {}
@@ -1135,6 +1317,7 @@
             try {
                 const { data } = await getStateRow();
                 if (!data || !data.payload) return;
+                captureBotState(data.payload);
 
                 const incomingOrders = data.payload.orders || [];
                 let hasChanges = false;
