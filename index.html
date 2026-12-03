@@ -370,6 +370,14 @@
                     <div id="bot-admins-list" class="space-y-2"></div>
                 </div>
                 <div>
+                    <div class="font-bold text-slate-300 mb-2">الأرقام المسموح ليها تسجل فالبوت:</div>
+                    <div id="bot-phones-list" class="space-y-2"></div>
+                    <div class="flex gap-2 mt-2">
+                        <input id="bs-phone" type="tel" inputmode="numeric" autocomplete="off" placeholder="06XXXXXXXX" dir="ltr" class="flex-1 px-3 py-2 border border-slate-700 rounded-xl font-bold bg-slate-800 text-white text-right">
+                        <button onclick="botAddPhone()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold transition-smooth">زيادة</button>
+                    </div>
+                </div>
+                <div>
                     <div class="font-bold text-slate-300 mb-2">طلبات الدخول:</div>
                     <div id="bot-requests-list" class="space-y-2"></div>
                 </div>
@@ -377,6 +385,42 @@
                     <div class="font-bold text-slate-300 mb-2">اللفرورات فالتلغرام:</div>
                     <div id="bot-couriers-list" class="space-y-2"></div>
                 </div>
+                <div>
+                    <div class="font-bold text-slate-300 mb-2">أوقات الإرسال:</div>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-white">الرابور اليومي</span>
+                            <span class="flex items-center gap-1.5" dir="ltr">
+                                <select id="bs-report1" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
+                                <select id="bs-report2" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-white">الرابور الأسبوعي (نهار الحد)</span>
+                            <select id="bs-weekly" dir="ltr" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-white">صورة الطقس</span>
+                            <select id="bs-weather" dir="ltr" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-white">تنبيه الشتا</span>
+                            <select id="bs-rain" dir="ltr" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="font-bold text-slate-300 mb-2">الكلمات المفتاحية:</div>
+                    <div class="space-y-2">
+                        <div><label class="block font-bold text-slate-400 mb-1">الرابور:</label><input id="bs-kw-report" type="text" autocomplete="off" class="w-full px-3 py-2 border border-slate-700 rounded-xl font-bold bg-slate-800 text-white"></div>
+                        <div><label class="block font-bold text-slate-400 mb-1">الرابور الأسبوعي:</label><input id="bs-kw-weekly" type="text" autocomplete="off" class="w-full px-3 py-2 border border-slate-700 rounded-xl font-bold bg-slate-800 text-white"></div>
+                        <div><label class="block font-bold text-slate-400 mb-1">السطوك عند اللفرور:</label><input id="bs-kw-stock" type="text" autocomplete="off" class="w-full px-3 py-2 border border-slate-700 rounded-xl font-bold bg-slate-800 text-white"></div>
+                        <div><label class="block font-bold text-slate-400 mb-1">سطوك الدار:</label><input id="bs-kw-home" type="text" autocomplete="off" class="w-full px-3 py-2 border border-slate-700 rounded-xl font-bold bg-slate-800 text-white"></div>
+                        <div><label class="block font-bold text-slate-400 mb-1">الطقس:</label><input id="bs-kw-weather" type="text" autocomplete="off" class="w-full px-3 py-2 border border-slate-700 rounded-xl font-bold bg-slate-800 text-white"></div>
+                        <div class="text-slate-500">فرق بين الكلمات بفاصلة (،)</div>
+                    </div>
+                </div>
+                <button id="bs-save" onclick="saveBotSettings()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition-smooth">حفظ الإعدادات</button>
                 <div id="bot-error" class="hidden text-rose-400 font-bold"></div>
             </div>
             <div class="flex gap-2.5 pt-2 border-t border-slate-800">
@@ -737,6 +781,23 @@
             ["المسموح ليهم يستعملو البوت:", "Personnes autorisées à utiliser le bot :", "People allowed to use the bot:"],
             ["طلبات الدخول:", "Demandes d'accès :", "Access requests:"],
             ["اللفرورات فالتلغرام:", "Livreurs sur Telegram :", "Couriers on Telegram:"],
+            ["الأرقام المسموح ليها تسجل فالبوت:", "Numéros autorisés à s'inscrire au bot :", "Numbers allowed to register with the bot:"],
+            ["أوقات الإرسال:", "Heures d'envoi :", "Send times:"],
+            ["الرابور اليومي", "Rapport quotidien", "Daily report"],
+            ["الرابور الأسبوعي (نهار الحد)", "Rapport hebdomadaire (dimanche)", "Weekly report (Sunday)"],
+            ["صورة الطقس", "Image météo", "Weather image"],
+            ["تنبيه الشتا", "Alerte pluie", "Rain alert"],
+            ["الكلمات المفتاحية:", "Mots-clés :", "Keywords:"],
+            ["الرابور:", "Rapport :", "Report:"],
+            ["الرابور الأسبوعي:", "Rapport hebdomadaire :", "Weekly report:"],
+            ["السطوك عند اللفرور:", "Stock du livreur :", "Courier stock:"],
+            ["سطوك الدار:", "Stock maison :", "Home stock:"],
+            ["الطقس:", "Météo :", "Weather:"],
+            ["فرق بين الكلمات بفاصلة (،)", "Séparez les mots par une virgule (,)", "Separate words with a comma (,)"],
+            ["حفظ الإعدادات", "Enregistrer les paramètres", "Save settings"],
+            ["تم حفظ الإعدادات", "Paramètres enregistrés", "Settings saved"],
+            ["حذف هاد الرقم من اللائحة؟", "Supprimer ce numéro de la liste ?", "Remove this number from the list?"],
+            ["ما كاين حتى رقم", "Aucun numéro", "No numbers"],
             ["نتا (المالك)", "Vous (le propriétaire)", "You (the owner)"],
             ["ما كاين حتى واحد آخر", "Aucune autre personne", "No one else"],
             ["ما كاين حتى طلب دخول", "Aucune demande d'accès", "No access requests"],
@@ -1135,7 +1196,14 @@
         }
 
         // ---------- إعدادات البوت ديال التلغرام ----------
-        let botState = { tgAdmins: [], tgJoinRequests: {}, courierChats: {}, tgAdminNames: {} };
+        const BOT_KW_DEFAULTS = {
+            report: ['تقرير', 'رابور'],
+            weekly: ['تقرير الأسبوع', 'تقرير الاسبوع', 'رابور الأسبوع', 'رابور الاسبوع', 'التقرير الأسبوعي', 'الرابور الأسبوعي'],
+            stock: ['السطوك', 'سطوك', 'السلعة', 'سلعة'],
+            homeStock: ['سطوك الدار', 'سلعة الدار'],
+            weather: ['طقس', 'الطقس']
+        };
+        let botState = { tgAdmins: [], tgJoinRequests: {}, courierChats: {}, tgAdminNames: {}, botSettings: {} };
         let botStateSig = '';
         function captureBotState(payload) {
             if (!payload) return;
@@ -1143,12 +1211,43 @@
                 tgAdmins: Array.isArray(payload.tgAdmins) ? payload.tgAdmins.map(String) : [],
                 tgJoinRequests: payload.tgJoinRequests && typeof payload.tgJoinRequests === 'object' ? payload.tgJoinRequests : {},
                 courierChats: payload.courierChats && typeof payload.courierChats === 'object' ? payload.courierChats : {},
-                tgAdminNames: payload.tgAdminNames && typeof payload.tgAdminNames === 'object' ? payload.tgAdminNames : {}
+                tgAdminNames: payload.tgAdminNames && typeof payload.tgAdminNames === 'object' ? payload.tgAdminNames : {},
+                botSettings: payload.botSettings && typeof payload.botSettings === 'object' ? payload.botSettings : {}
             };
             const sig = JSON.stringify(botState);
             const modal = document.getElementById('bot-modal');
             if (sig !== botStateSig && modal && !modal.classList.contains('hidden')) renderBotModal();
             botStateSig = sig;
+        }
+        function botPhonesEffective() {
+            const ap = botState.botSettings && botState.botSettings.allowedPhones;
+            return Array.isArray(ap) ? ap.map(String) : [];
+        }
+        async function botSaveSettingsPartial(patch) {
+            const cur = (botState.botSettings && typeof botState.botSettings === 'object') ? botState.botSettings : {};
+            const next = Object.assign({}, cur, patch);
+            if (await botSave({ botSettings: next })) {
+                botState.botSettings = next;
+                botStateSig = JSON.stringify(botState);
+                renderBotModal();
+                return true;
+            }
+            return false;
+        }
+        async function botAddPhone() {
+            const inp = document.getElementById('bs-phone');
+            if (!inp) return;
+            const p = normalizeMaPhone(inp.value);
+            if (!isValidMaPhone(p)) { showPhoneError('bs-phone'); return; }
+            const list = botPhonesEffective();
+            inp.value = '';
+            if (list.includes(p)) return;
+            list.push(p);
+            await botSaveSettingsPartial({ allowedPhones: list });
+        }
+        async function botRemovePhone(p) {
+            if (!confirm('حذف هاد الرقم من اللائحة؟')) return;
+            await botSaveSettingsPartial({ allowedPhones: botPhonesEffective().filter(x => x !== String(p)) });
         }
         function botPersonLabel(id) {
             const n = botState.tgAdminNames[String(id)];
@@ -1172,6 +1271,17 @@
                     + '</div>').join('');
             }
             adminsEl.innerHTML = html;
+
+            const phEl = document.getElementById('bot-phones-list');
+            if (phEl) {
+                const phones = botPhonesEffective();
+                phEl.innerHTML = phones.length === 0
+                    ? '<div class="text-slate-500 font-bold text-center py-1">ما كاين حتى رقم</div>'
+                    : phones.map(p => '<div class="flex items-center justify-between bg-slate-800/70 border border-slate-700/70 rounded-xl px-3 py-2.5 gap-2">'
+                        + '<span class="font-bold text-white" dir="ltr">' + esc(p) + '</span>'
+                        + '<button onclick="botRemovePhone(\'' + esc(p) + '\')" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 px-2.5 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">حذف</button>'
+                        + '</div>').join('');
+            }
 
             const reqs = Object.entries(botState.tgJoinRequests);
             if (reqs.length === 0) {
@@ -1197,13 +1307,68 @@
                     + '</div>';
             }).join('');
         }
+        function fillHourSelect(id, val, allowEmpty) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let html = allowEmpty ? '<option value="">—</option>' : '';
+            for (let i = 0; i < 24; i++) {
+                const v = String(i).padStart(2, '0') + ':00';
+                html += '<option value="' + v + '">' + v + '</option>';
+            }
+            el.innerHTML = html;
+            el.value = val || '';
+        }
+        function renderBotSettings() {
+            const c = botState.botSettings || {};
+            const times = Array.isArray(c.reportTimes) ? c.reportTimes : [];
+            fillHourSelect('bs-report1', String(times[0] || '20:00'), false);
+            fillHourSelect('bs-report2', String(times[1] || '00:00'), true);
+            fillHourSelect('bs-weekly', String(c.weeklyTime || '12:00'), false);
+            fillHourSelect('bs-weather', String(c.weatherTime || '07:00'), false);
+            fillHourSelect('bs-rain', String(c.rainTime || '17:00'), false);
+            const kw = (c.kw && typeof c.kw === 'object') ? c.kw : {};
+            const map = { report: 'bs-kw-report', weekly: 'bs-kw-weekly', stock: 'bs-kw-stock', homeStock: 'bs-kw-home', weather: 'bs-kw-weather' };
+            Object.keys(map).forEach(k => {
+                const el = document.getElementById(map[k]);
+                if (!el) return;
+                const v = Array.isArray(kw[k]) && kw[k].length ? kw[k] : BOT_KW_DEFAULTS[k];
+                el.value = v.join('، ');
+            });
+        }
+        async function saveBotSettings() {
+            const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+            const parseKw = id => val(id).split(/[,،;\n]+/).map(s => s.trim()).filter(Boolean);
+            const r1 = val('bs-report1') || '20:00';
+            const r2 = val('bs-report2');
+            const settings = {
+                reportTimes: r2 ? [r1, r2] : [r1],
+                weeklyTime: val('bs-weekly') || '12:00',
+                weatherTime: val('bs-weather') || '07:00',
+                rainTime: val('bs-rain') || '17:00',
+                kw: {
+                    report: parseKw('bs-kw-report'),
+                    weekly: parseKw('bs-kw-weekly'),
+                    stock: parseKw('bs-kw-stock'),
+                    homeStock: parseKw('bs-kw-home'),
+                    weather: parseKw('bs-kw-weather')
+                },
+                allowedPhones: botPhonesEffective()
+            };
+            Object.keys(settings.kw).forEach(k => { if (!settings.kw[k].length) settings.kw[k] = BOT_KW_DEFAULTS[k].slice(); });
+            if (await botSave({ botSettings: settings })) {
+                botState.botSettings = settings;
+                botStateSig = JSON.stringify(botState);
+                alert('تم حفظ الإعدادات');
+            }
+        }
         async function openBotModal() {
             document.getElementById('bot-error').classList.add('hidden');
             document.getElementById('bot-modal').classList.remove('hidden');
             renderBotModal();
+            renderBotSettings();
             try {
                 const { data } = await getStateRow();
-                if (data && data.payload) captureBotState(data.payload);
+                if (data && data.payload) { captureBotState(data.payload); renderBotSettings(); }
             } catch (e) {}
         }
         function closeBotModal() { document.getElementById('bot-modal').classList.add('hidden'); }
