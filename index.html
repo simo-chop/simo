@@ -387,27 +387,7 @@
                 </div>
                 <div>
                     <div class="font-bold text-slate-300 mb-2">أوقات الإرسال:</div>
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-white">الرابور اليومي</span>
-                            <span class="flex items-center gap-1.5" dir="ltr">
-                                <select id="bs-report1" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
-                                <select id="bs-report2" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-white">الرابور الأسبوعي (نهار الحد)</span>
-                            <select id="bs-weekly" dir="ltr" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-white">صورة الطقس</span>
-                            <select id="bs-weather" dir="ltr" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-white">تنبيه الشتا</span>
-                            <select id="bs-rain" dir="ltr" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white"></select>
-                        </div>
-                    </div>
+                    <div id="bs-times" class="space-y-2"></div>
                 </div>
                 <div>
                     <div class="font-bold text-slate-300 mb-2">الكلمات المفتاحية:</div>
@@ -795,6 +775,7 @@
             ["الطقس:", "Météo :", "Weather:"],
             ["فرق بين الكلمات بفاصلة (،)", "Séparez les mots par une virgule (,)", "Separate words with a comma (,)"],
             ["حفظ الإعدادات", "Enregistrer les paramètres", "Save settings"],
+            ["مسح", "Supprimer", "Delete"],
             ["تم حفظ الإعدادات", "Paramètres enregistrés", "Settings saved"],
             ["حذف هاد الرقم من اللائحة؟", "Supprimer ce numéro de la liste ?", "Remove this number from the list?"],
             ["ما كاين حتى رقم", "Aucun numéro", "No numbers"],
@@ -1307,25 +1288,66 @@
                     + '</div>';
             }).join('');
         }
-        function fillHourSelect(id, val, allowEmpty) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            let html = allowEmpty ? '<option value="">—</option>' : '';
+        const BOT_TIME_ROWS = [
+            { key: 'reportTimes', label: 'الرابور اليومي', def: ['20:00', '00:00'] },
+            { key: 'weeklyTimes', label: 'الرابور الأسبوعي (نهار الحد)', def: ['12:00'] },
+            { key: 'weatherTimes', label: 'صورة الطقس', def: ['07:00'] },
+            { key: 'rainTimes', label: 'تنبيه الشتا', def: ['17:00'] }
+        ];
+        let botTimesEdit = null;
+        function botTimesOf(row) {
+            const c = botState.botSettings || {};
+            const v = c[row.key];
+            if (Array.isArray(v) && v.length) return v.map(String);
+            const legacy = { weeklyTimes: 'weeklyTime', weatherTimes: 'weatherTime', rainTimes: 'rainTime' }[row.key];
+            if (legacy && c[legacy]) return [String(c[legacy])];
+            return row.def.slice();
+        }
+        function hourOptionsHtml(sel) {
+            let h = '';
             for (let i = 0; i < 24; i++) {
                 const v = String(i).padStart(2, '0') + ':00';
-                html += '<option value="' + v + '">' + v + '</option>';
+                h += '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + v + '</option>';
             }
-            el.innerHTML = html;
-            el.value = val || '';
+            return h;
+        }
+        function renderBotTimes(src) {
+            const host = document.getElementById('bs-times');
+            if (!host) return;
+            host.innerHTML = BOT_TIME_ROWS.map(r => {
+                const times = (src && Array.isArray(src[r.key]) && src[r.key].length) ? src[r.key] : botTimesOf(r);
+                const sels = times.map((t, i) =>
+                    '<span class="flex items-center gap-1.5" dir="ltr">'
+                    + '<select data-key="' + r.key + '" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 font-bold text-white">' + hourOptionsHtml(t) + '</select>'
+                    + (times.length > 1 ? '<button onclick="botTimeRemove(\'' + r.key + '\',' + i + ')" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 px-2 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">مسح</button>' : '')
+                    + '</span>').join('');
+                return '<div class="flex items-center justify-between gap-2 flex-wrap">'
+                    + '<span class="font-bold text-white">' + r.label + '</span>'
+                    + '<span class="flex items-center gap-1.5 flex-wrap justify-end">' + sels
+                    + '<button onclick="botTimeAdd(\'' + r.key + '\')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">+</button>'
+                    + '</span></div>';
+            }).join('');
+        }
+        function harvestBotTimes() {
+            const out = {};
+            document.querySelectorAll('#bs-times select[data-key]').forEach(s => {
+                (out[s.dataset.key] = out[s.dataset.key] || []).push(s.value);
+            });
+            return out;
+        }
+        function botTimeAdd(key) {
+            botTimesEdit = harvestBotTimes();
+            (botTimesEdit[key] = botTimesEdit[key] || []).push('12:00');
+            renderBotTimes(botTimesEdit);
+        }
+        function botTimeRemove(key, i) {
+            botTimesEdit = harvestBotTimes();
+            if ((botTimesEdit[key] || []).length > 1) botTimesEdit[key].splice(i, 1);
+            renderBotTimes(botTimesEdit);
         }
         function renderBotSettings() {
+            renderBotTimes();
             const c = botState.botSettings || {};
-            const times = Array.isArray(c.reportTimes) ? c.reportTimes : [];
-            fillHourSelect('bs-report1', String(times[0] || '20:00'), false);
-            fillHourSelect('bs-report2', String(times[1] || '00:00'), true);
-            fillHourSelect('bs-weekly', String(c.weeklyTime || '12:00'), false);
-            fillHourSelect('bs-weather', String(c.weatherTime || '07:00'), false);
-            fillHourSelect('bs-rain', String(c.rainTime || '17:00'), false);
             const kw = (c.kw && typeof c.kw === 'object') ? c.kw : {};
             const map = { report: 'bs-kw-report', weekly: 'bs-kw-weekly', stock: 'bs-kw-stock', homeStock: 'bs-kw-home', weather: 'bs-kw-weather' };
             Object.keys(map).forEach(k => {
@@ -1338,13 +1360,16 @@
         async function saveBotSettings() {
             const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
             const parseKw = id => val(id).split(/[,،;\n]+/).map(s => s.trim()).filter(Boolean);
-            const r1 = val('bs-report1') || '20:00';
-            const r2 = val('bs-report2');
+            const hv = harvestBotTimes();
+            const timesArr = key => {
+                const a = (hv[key] || []).filter(Boolean);
+                return a.length ? a : BOT_TIME_ROWS.find(r => r.key === key).def.slice();
+            };
             const settings = {
-                reportTimes: r2 ? [r1, r2] : [r1],
-                weeklyTime: val('bs-weekly') || '12:00',
-                weatherTime: val('bs-weather') || '07:00',
-                rainTime: val('bs-rain') || '17:00',
+                reportTimes: timesArr('reportTimes'),
+                weeklyTimes: timesArr('weeklyTimes'),
+                weatherTimes: timesArr('weatherTimes'),
+                rainTimes: timesArr('rainTimes'),
                 kw: {
                     report: parseKw('bs-kw-report'),
                     weekly: parseKw('bs-kw-weekly'),
