@@ -1326,11 +1326,10 @@
                     + (times.length > 1 ? '<button onclick="botTimeRemove(\'' + r.key + '\',' + i + ')" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 px-2 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">مسح</button>' : '')
                     + '</span>').join('');
                 return '<div data-en-key="' + r.en + '" data-en-val="' + (en ? '1' : '0') + '" class="flex items-center justify-between gap-2 flex-wrap">'
-                    + '<span class="font-bold text-white">' + r.label + '</span>'
-                    + '<span class="flex items-center gap-1.5 flex-wrap justify-end' + (en ? '' : ' opacity-40') + '">' + sels
+                    + '<span class="flex items-center gap-2 w-full"><button onclick="botTimeToggle(\'' + r.en + '\')" data-toggle="1" class="' + (en ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30' : 'bg-rose-500/20 text-rose-400 hover:bg-rose-500/30') + ' px-2.5 py-1 rounded-lg font-bold flex-shrink-0 transition-smooth">' + (en ? 'يعمل' : 'متوقف') + '</button><span class="font-bold text-white">' + r.label + '</span></span>'
+                    + '<span class="flex items-center gap-1.5 flex-wrap justify-end w-full' + (en ? '' : ' opacity-40') + '">' + sels
                     + '<button onclick="botTimeAdd(\'' + r.key + '\')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">+</button>'
                     + '</span>'
-                    + '<button onclick="botTimeToggle(\'' + r.en + '\')" class="' + (en ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30' : 'bg-rose-500/20 text-rose-400 hover:bg-rose-500/30') + ' px-2.5 py-1.5 rounded-lg font-bold flex-shrink-0 transition-smooth">' + (en ? 'يعمل' : 'متوقف') + '</button>'
                     + '</div>';
             }).join('');
         }
